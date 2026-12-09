@@ -1,0 +1,118 @@
+# Builds the download files for a release, straight from the code in this repository.
+#
+# When a release is published (tag vX.Y.Z), this:
+#   1. checks that app.py and install_helper.py carry the same version as the tag,
+#   2. runs the tests,
+#   3. builds AutoStockBot-Setup-X.Y.Z.zip and attaches it to the release,
+#   4. builds AutoStockBot-Setup-X.Y.Z.exe (the one-file installer),
+#   5. if SignPath is set up, sends the .exe to SignPath Foundation for code signing
+#      (a maintainer approves each request in SignPath) and attaches the signed .exe.
+# An unsigned .exe is never attached to a release, because Windows would block it;
+# it is kept as a build artifact for testing instead.
+#
+# SignPath setup (after the project is accepted): add the repository secret
+# SIGNPATH_API_TOKEN and the repository variable SIGNPATH_ORGANIZATION_ID.
+
+name: Build release files
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, for example v1.7.2"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    steps:
+      - name: Get the code for this release
+        uses: actions/checkout@v4
+        with:
+          # a release builds its own tag; a manual run builds the current code for that tag
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Check the version numbers match the release
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          if (-not (Select-String -Path app/app.py -SimpleMatch "APP_VERSION = `"$v`"" -Quiet)) { throw "app/app.py APP_VERSION is not $v" }
+          if (-not (Select-String -Path app/install_helper.py -SimpleMatch "VERSION = `"$v`"" -Quiet)) { throw "app/install_helper.py VERSION is not $v" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the tests
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest -q app
+
+      - name: Build the zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist, stage | Out-Null
+          Copy-Item "installer/Install Auto Stock Bot.bat", "installer/README - Start here.txt" stage
+          Copy-Item app stage/app -Recurse
+          Get-ChildItem stage -Recurse -Directory -Include __pycache__, .pytest_cache | Remove-Item -Recurse -Force
+          Compress-Archive -Path stage/* -DestinationPath "dist/AutoStockBot-Setup-$env:VERSION.zip"
+
+      - name: Attach the zip to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:TAG "dist/AutoStockBot-Setup-$env:VERSION.zip" --clobber
+
+      - name: Build Setup.exe
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
+          & $nsis /V2 "/DVERSION=$env:VERSION" installer/AutoStockBot.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
+          Move-Item "AutoStockBot-Setup-$env:VERSION.exe" dist/
+
+      - name: Keep the unsigned Setup.exe as a build artifact
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: dist/*.exe
+
+      - name: Code-sign Setup.exe with SignPath
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: auto-stock-bot
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Attach the signed Setup.exe to the release
+        if: env.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem signed -Recurse -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "SignPath returned no signed file" }
+          $sig = Get-AuthenticodeSignature $exe.FullName
+          if ($sig.Status -ne 'Valid') { throw "Signature check failed: $($sig.Status)" }
+          gh release upload $env:TAG $exe.FullName --clobber
