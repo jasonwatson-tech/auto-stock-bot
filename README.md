@@ -12,7 +12,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1c2230)
 [![MIT license](https://img.shields.io/badge/license-MIT-6b7280)](LICENSE)
 
-[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Get Alpaca keys](#step-1-get-your-free-alpaca-practice-account-and-keys) · [Install](#step-2-install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq)
+[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Get Alpaca keys](#step-1-get-your-free-alpaca-practice-account-and-keys) · [Install](#step-2-install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq) · [Code signing policy](CODE_SIGNING.md)
 
 <br>
 
@@ -163,10 +163,7 @@ Yes. After extracting the zip, open the <code>app</code> folder and double-click
 - **Code:** Python 3.10+, standard library only. There are no packages to install, so it runs on PCs where Windows Smart App Control blocks unsigned add-ons. The dashboard is plain HTML and JavaScript in `app/web/`.
 - **Run from source:** copy `app/.env.example` to `app/.env`, add paper keys, then run `python app/app.py`. Use `python app/app.py --demo` to run without keys.
 - **Tests:** `pip install pytest`, then `python -m pytest app`.
-- **Releases:**
-  1. Zip `installer/*` together with the `app` folder.
-  2. Attach the zip to a GitHub Release tagged `vX.Y.Z`.
-  3. Keep `APP_VERSION` in `app/app.py` and `VERSION` in `app/install_helper.py` in step. Installed copies check the latest release tag to offer updates.
+- **Releases:** set `APP_VERSION` in `app/app.py` and `VERSION` in `app/install_helper.py`, then publish a GitHub Release tagged `vX.Y.Z`. The [Build release files](.github/workflows/release.yml) workflow builds the zip and the one-file `Setup.exe` from the code, has the `.exe` signed through SignPath (when enabled), and attaches both to the release. Installed copies check the latest release tag to offer updates.
 
 | Path | What it does |
 |---|---|
@@ -176,6 +173,14 @@ Yes. After extracting the zip, open the <code>app</code> folder and double-click
 | `app/broker.py` | Alpaca connection |
 | `app/backtest.py` | historical test behind the report card |
 | `installer/` | Windows installer script |
+
+## Code signing policy
+
+Windows installers are signed through the SignPath Foundation open-source program once it's active. See the [Code signing policy](CODE_SIGNING.md), which also covers the team roles and the **privacy policy**.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It talks only to Alpaca (to trade), Nasdaq (public earnings calendar) and GitHub (new-version check); the last two can be turned off in Settings. [Details](CODE_SIGNING.md#privacy-policy).
 
 ## License
 

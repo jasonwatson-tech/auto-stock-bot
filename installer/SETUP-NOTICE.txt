@@ -1,0 +1,42 @@
+AUTO STOCK BOT - PRACTICE MONEY ONLY
+
+Auto Stock Bot buys and sells stocks for you with PRACTICE money, using a free
+Alpaca "paper trading" account. It never uses real money and refuses real-money
+keys. Nothing in it is financial advice.
+
+WHAT YOU NEED
+  - A free Alpaca account with paper trading (https://alpaca.markets).
+    The installer will ask for your two Alpaca paper API keys. You can also
+    skip that and enter them in the app later.
+
+WHAT THIS INSTALLER CHANGES ON YOUR COMPUTER
+  - Puts the app in your user folder: %LOCALAPPDATA%\Auto Stock Bot
+  - Downloads the official Python from python.org into that folder
+    (only for this app; it doesn't change any other Python).
+  - Adds an "Auto Stock Bot" icon to your desktop and Start menu.
+  - Adds "Auto Stock Bot" to Settings > Apps, so you can uninstall it there.
+  - No administrator rights are needed, and nothing else is changed.
+  - The app can optionally start with Windows; that's off unless you turn it on.
+
+PRIVACY POLICY
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or
+operating it. In detail:
+  - Alpaca (alpaca.markets): your API keys, orders and account requests go to
+    Alpaca, because that is the service you ask the app to trade with.
+  - Nasdaq (nasdaq.com): the app downloads the public earnings calendar.
+    It sends no personal information. Turn off "Skip stocks with earnings
+    coming up" in Settings to stop this.
+  - GitHub (github.com): twice a day the app checks whether a newer version
+    is out. It sends no personal information. Turn off "Tell me when a new
+    version is out" in Settings to stop this.
+  - python.org: the installer downloads Python from there.
+Your keys are stored only on this computer (in a file named .env in the app
+folder). The app has no accounts, analytics or tracking.
+
+UNINSTALLING
+Windows Settings > Apps > Installed apps > Auto Stock Bot > Uninstall
+(or use "Uninstall Auto Stock Bot" in the Start menu).
+
+Code signing policy: https://github.com/jasonwatson-tech/auto-stock-bot/blob/main/CODE_SIGNING.md
+License: MIT. The software is provided "as is", without warranty of any kind.
