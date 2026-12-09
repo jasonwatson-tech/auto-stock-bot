@@ -15,7 +15,7 @@ import features as F
 
 HERE = Path(__file__).resolve().parent
 NAME = "Auto Stock Bot"
-VERSION = "1.7.1"
+VERSION = "1.7.2"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoStockBot"
 LAUNCHER = HERE / f"Start {NAME}.bat"
 UNINSTALLER = HERE / f"Uninstall {NAME}.bat"
@@ -96,9 +96,15 @@ def ask_keys():
         return
     print()
     print("  Connect your free Alpaca PRACTICE (paper) account.")
-    print("  1. Go to https://app.alpaca.markets and sign in (or sign up, it's free).")
-    print("  2. Make sure the top left of the page says 'Paper'.")
-    print("  3. On the Home page, find 'API Keys' and click 'Generate New Keys'.")
+    print("  No account yet? Sign up free at https://alpaca.markets (no money needed).")
+    print()
+    print("  1. Sign in at https://app.alpaca.markets")
+    print("  2. In the UPPER-LEFT corner, choose your Paper Trading account")
+    print("     (its number starts with PA).")
+    print("  3. On the Home page, find the 'API Keys' box on the right and click")
+    print("     'Generate New Keys'.")
+    print("  4. Copy the API Key ID (starts with PK) and the Secret Key.")
+    print("     Alpaca shows the Secret Key only once, so copy it right away.")
     print()
     print("  To paste here: right-click in this window, or press Ctrl+V.")
     print("  To skip and do this later in the app: just press Enter.")

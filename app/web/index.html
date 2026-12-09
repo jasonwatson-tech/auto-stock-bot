@@ -645,11 +645,12 @@
 <div class="modal" id="connect">
   <div class="card">
     <h2 style="font-size:20px">Connect your Alpaca practice account</h2>
+    <p style="margin:6px 0 4px;color:var(--muted);font-size:14px">No Alpaca account yet? <a href="https://alpaca.markets" target="_blank" rel="noopener">Sign up free</a>. A practice-only account needs no money.</p>
     <ol>
-      <li>Go to <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a> and sign in.</li>
-      <li>Check that the top left says <b>Paper</b> (practice money).</li>
-      <li>On the Home page, find <b>API Keys</b> on the right and click <b>Generate New Keys</b>.</li>
-      <li>Paste both keys below. They're saved only on this computer.</li>
+      <li>Sign in at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>.</li>
+      <li>In the <b>upper-left corner</b>, choose your <b>Paper Trading</b> account (its number starts with <b>PA</b>).</li>
+      <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
+      <li>Copy both keys and paste them below. Alpaca shows the <b>Secret Key only once</b>, so copy it right away. The keys are saved only on this computer.</li>
     </ol>
     <div class="field" style="margin:14px 0"><label>API Key ID</label><input type="text" id="kKey" placeholder="PK…" autocomplete="off"></div>
     <div class="field" style="margin:14px 0"><label>Secret Key</label><input type="password" id="kSecret" autocomplete="off"></div>
@@ -1402,12 +1403,11 @@ const RESET = [
   () => `<h2 style="font-size:21px">Reset on Alpaca's website</h2>
     <ol style="padding-left:20px;line-height:1.7">
       <li>Open <a href="https://app.alpaca.markets" target="_blank" rel="noopener"><b>app.alpaca.markets</b> ↗</a> and sign in.</li>
-      <li>Check that the top left says <b>Paper</b>.</li>
-      <li>On the Home page, click <b>Reset</b> next to your account balance.</li>
-      <li>Pick a starting amount (for example $100,000) and confirm.</li>
-      <li>Still on the Home page, find <b>API Keys</b> on the right and click <b>Generate New Keys</b>. Keep that page open.</li>
+      <li>Click your <b>paper account number</b> in the <b>upper-left corner</b> (it starts with <b>PA</b>) and choose <b>Open New Paper Account</b>.</li>
+      <li>Pick a starting amount (for example $100,000) and confirm. Make sure the new account is the one selected in the upper-left corner.</li>
+      <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>. Keep that page open, because the Secret Key is shown only once.</li>
     </ol>
-    <p style="color:var(--muted);font-size:13px">Can't find Reset? Alpaca sometimes moves it. Look in the account menu at the top, or search their help pages for "reset paper account".</p>`,
+    <p style="color:var(--muted);font-size:13px">Can't find it? Alpaca sometimes moves things. Search their help pages for "new paper account".</p>`,
   () => `<h2 style="font-size:21px">Paste the new keys</h2>
     <p>Copy the two keys you just made. The old ones no longer reach the new account.</p>
     <div class="field" style="margin:12px 0"><label>New API Key ID</label><input type="text" id="rKey" placeholder="PK…" autocomplete="off"></div>

@@ -53,6 +53,7 @@
   <input type="search" id="q" placeholder="Search the guide…" aria-label="Search the guide">
   <a href="#start">Getting started</a>
   <a class="sub" href="#practice-money">Practice money</a>
+  <a class="sub" href="#alpaca-keys">Alpaca account &amp; keys</a>
   <a class="sub" href="#first-steps">Your first 5 minutes</a>
   <a href="#screen">The main screen</a>
   <a class="sub" href="#top-bar">Top bar &amp; buttons</a>
@@ -97,9 +98,21 @@
   <p>The bot is connected to an <b>Alpaca paper account</b>. The prices are real, but the money is pretend, so nothing you do here can lose real money. The bot is locked to paper trading and refuses keys for a real-money account.</p>
   <p>That makes it a safe way to learn how stocks move, how a trading plan behaves over time, and how it feels to win and lose.</p>
 
+  <h3 id="alpaca-keys">Your Alpaca account and keys</h3>
+  <p>The bot places its practice trades with <b>Alpaca</b>, an online broker. You need a free Alpaca account with practice ("paper") trading. A practice-only account needs no money.</p>
+  <ol>
+    <li><b>Sign up</b> at <a href="https://alpaca.markets" target="_blank" rel="noopener">alpaca.markets</a> and confirm your email address.</li>
+    <li><b>Sign in</b> at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>.</li>
+    <li>In the <b>upper-left corner</b>, choose your <b>Paper Trading</b> account. Its number starts with <b>PA</b>.</li>
+    <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
+    <li>Copy the <b>API Key ID</b> (starts with <b>PK</b>) and the <b>Secret Key</b>. Alpaca shows the Secret Key <b>only once</b>. If you lose it, click <b>Regenerate</b> for a new pair.</li>
+  </ol>
+  <p><b>Where to enter them:</b> the installer window asks for them (right-click in the window to paste, then press Enter). If you skipped that, the app shows a <b>Connect your Alpaca practice account</b> box: paste both keys and click <b>Connect</b>. If you make new keys on Alpaca later, click <span class="ui">↻ Restart</span> and the app will ask for them. For a brand-new practice account, use <span class="ui">⚙ Settings</span> → <b>Start over</b>.</p>
+  <div class="warn"><b>Keep them private.</b> Your keys work like a password for your practice account. The app saves them only on this computer and sends them only to Alpaca. Keys starting with <b>AK</b> are for real money and are refused.</div>
+
   <h3 id="first-steps">Your first 5 minutes</h3>
   <ol>
-    <li><b>Connect your account.</b> The installer asks for your two Alpaca <b>paper</b> keys. If you skipped that, the app asks the first time it opens. Get them at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>: make sure the top left says <b>Paper</b>, then on the Home page find <b>API Keys</b> and click <b>Generate New Keys</b>. The first key starts with <b>PK</b>.</li>
+    <li><b>Connect your account.</b> The installer asks for your two Alpaca <b>paper</b> keys. If you skipped that, the app asks the first time it opens. See <a href="#alpaca-keys">Your Alpaca account and keys</a> for where to find them.</li>
     <li><b>Leave "Place practice trades" off</b> for now. In this <b>Watch only</b> mode the bot shows what it <i>would</i> buy, without buying anything.</li>
     <li><b>Press <span class="ui">Start</span>.</b> The bot checks the market every 30 minutes while it's open (8:30 AM–3:00 PM Central, weekdays).</li>
     <li><b>Read <span class="ui">What the bot is doing</span></b> on the right. Every check is explained there.</li>
@@ -288,7 +301,7 @@
   <p>Twice a day the app checks its GitHub page (<a href="https://github.com/jasonwatson-tech/auto-stock-bot/releases" target="_blank" rel="noopener">github.com/jasonwatson-tech/auto-stock-bot</a>) for a newer version. If there is one, a green note appears at the top of the dashboard with a <span class="ui">Download</span> button. Run the new installer the same way as the first time. Your keys, settings and trade history are kept. The app never downloads or installs anything by itself. You can turn the note off in Settings.</p>
 
   <h3 id="reset">Start over (reset the practice account)</h3>
-  <p>Alpaca only allows resets on its own website, so the app walks you through it. The bot stops. You reset your paper account on Alpaca (pick a new starting amount) and generate new keys. Then you paste them in. The app checks they belong to the new account and saves your old order list as a file. Your old account isn't deleted. Alpaca keeps it as an inactive account.</p>
+  <p>Alpaca only allows this on its own website, so the app walks you through it. The bot stops. On Alpaca, you click your paper account number in the upper-left corner, choose <b>Open New Paper Account</b> (pick a starting amount), and generate new keys. Then you paste them in. The app checks they belong to the new account and saves your old order list as a file. Your old account isn't deleted. Alpaca keeps it as an inactive account.</p>
 </section>
 
 <section class="card" id="faq">

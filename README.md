@@ -12,7 +12,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1c2230)
 [![MIT license](https://img.shields.io/badge/license-MIT-6b7280)](LICENSE)
 
-[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Install](#install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq)
+[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Get Alpaca keys](#step-1-get-your-free-alpaca-practice-account-and-keys) · [Install](#step-2-install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq)
 
 <br>
 
@@ -29,19 +29,46 @@ Auto Stock Bot buys and sells US stocks for you, following a careful set of rule
 > [!IMPORTANT]
 > **Practice money only. Not financial advice.** Auto Stock Bot is an educational tool. It refuses real-money keys and only works with Alpaca paper accounts. Nothing here is a recommendation to buy or sell any investment, and practice results don't guarantee anything with real money.
 
-## Install in 2 minutes
+## What you need
 
-You need a Windows 10 or 11 computer and a free [Alpaca account](https://app.alpaca.markets). Nothing else: the installer sets up everything the app needs.
+- **A Windows 10 or 11 computer** that's online.
+- **A free Alpaca account with practice ("paper") trading.** Alpaca is the online broker the bot places its practice trades with. A practice-only account is free, and you don't add any money. The steps are below.
+
+That's all. The installer sets up everything else the app needs.
+
+## Step 1: Get your free Alpaca practice account and keys
+
+The bot connects to Alpaca with two **API keys**, a bit like a username and password made just for apps. You create them once on Alpaca's website.
+
+1. **Sign up** at [alpaca.markets](https://alpaca.markets), using **Sign Up** at the top right. Confirm your email address with the link Alpaca sends you.
+2. **Sign in** at [app.alpaca.markets](https://app.alpaca.markets).
+3. **Switch to practice money.** In the **upper-left corner**, choose your **Paper Trading** account. It shows a paper account number that starts with **PA**. If it shows a live account instead, click it and pick the paper one.
+4. **Make your keys.** On the **Home** page, find the **API Keys** box on the right side and click **Generate New Keys**. Alpaca shows two keys:
+   - **API Key ID**, which starts with **PK** (PK means paper; live keys start with AK and the bot refuses them);
+   - **Secret Key**, a longer code.
+5. **Copy both keys right away.** Paste them into a note for a minute. **Alpaca shows the Secret Key only once.** If you lose it, click **Regenerate** to make a new pair; the old pair stops working.
+
+> [!TIP]
+> Treat your keys like a password. Don't post them or share them. The bot saves them only on your own computer (in a file named `.env` in the app's folder) and sends them only to Alpaca.
+
+## Step 2: Install in 2 minutes
 
 1. **[Download the installer zip](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest)** (`AutoStockBot-Setup-….zip`) from the latest release.
 2. Right-click the zip → **Extract All** → **Extract**.
 3. Double-click **Install Auto Stock Bot**.
-4. When the installer asks, paste your two Alpaca **paper** keys. It checks them with Alpaca right away. In Alpaca, make sure the top left says **Paper**, then click **API Keys → Generate New Keys**. The first key starts with **PK**. You can also press Enter to skip, and the app will ask when it opens.
+4. **Enter your keys when the installer asks.** The black installer window shows `API Key (starts with PK):`.
+   - Paste your API Key ID by **right-clicking** in the window (or pressing **Ctrl+V**), then press **Enter**.
+   - Do the same for the **Secret Key**.
+   - The installer checks the keys with Alpaca and shows *"Connected! Your practice account has $100,000."* (or whatever your practice balance is).
+   - No keys yet? Just press **Enter** to skip. The app shows a **Connect your Alpaca practice account** box when it opens; paste the keys there and click **Connect**.
+5. The app opens in your web browser. Press **Start**. It begins in **Watch only** mode, which shows what it *would* buy without buying anything.
 
 > [!NOTE]
 > If Windows says **"Windows protected your PC"**, click **More info → Run anyway**. Windows shows this for programs that don't have a paid signing certificate.
 
-**Updating:** the app shows a green note when a new version is out. Run the new installer; your keys, settings and trade history are kept.
+**Updating:** the app shows a green note when a new version is out. Run the new installer; your keys, settings and trade history are kept, and it won't ask for your keys again.
+**Made new keys on Alpaca?** Click **↻ Restart** in the app; it will ask for the new ones.
+**Want a fresh practice account?** Open **⚙ Settings → Start over**. It walks you through it.
 **Removing:** Windows Settings → Apps → Installed apps → Auto Stock Bot → Uninstall.
 
 ## Features
