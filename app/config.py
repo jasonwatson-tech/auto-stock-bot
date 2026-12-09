@@ -82,3 +82,9 @@ DATA_FEED = "iex"
 
 # Every order the bot places gets this tag, so it only ever touches its own orders.
 ORDER_TAG = "atrbot"
+
+# "Connect with Alpaca" (OAuth). These come from the app on Alpaca's Connect page
+# (https://app.alpaca.markets/connect). Leave them empty to hide the button; people can
+# still paste API keys. This app only ever asks for, and uses, PAPER (practice) access.
+ALPACA_OAUTH_CLIENT_ID = "bd18bc829bb32ae09723c9fcc0422bd4"
+ALPACA_OAUTH_CLIENT_SECRET = "ca5e8fd3b10de2f2c0b1d60edc4667f6c0ceecf1"  # public by design: desktop apps can't keep a secret; paper access only

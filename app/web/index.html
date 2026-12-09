@@ -272,6 +272,8 @@
   .updlink{color:var(--green);font-weight:600;font-size:14px}
   .updx{background:none;border:0;font-size:20px;color:var(--muted);cursor:pointer;padding:0 4px}
   .updic{font-size:22px}
+  .disclosure{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f6f4f0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .oauth-btn{display:block;text-align:center;font-size:16.5px;padding:13px 18px;margin-top:12px;text-decoration:none}
   /* ---------- action & animation ---------- */
   .scan{padding:14px 16px}
   .scan-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -645,6 +647,13 @@
 <div class="modal" id="connect">
   <div class="card">
     <h2 style="font-size:20px">Connect your Alpaca practice account</h2>
+    <div id="oauthBox" hidden>
+      <a class="btn go oauth-btn" href="/oauth/start">Connect with Alpaca</a>
+      <p style="margin:10px 0 2px;font-size:14.5px">Opens Alpaca's website. Sign in (or <b>sign up free</b>), choose your <b>Paper</b> account, and click <b>Allow</b>. You'll come straight back here, connected. No keys to copy.</p>
+      <p class="disclosure"><b>Authorize Auto Stock Bot.</b> By allowing Auto Stock Bot to access your Alpaca account, you are granting Auto Stock Bot access to your account information and authorization to place transactions in your account at your direction. Alpaca does not warrant or guarantee that Auto Stock Bot will work as advertised or expected. Before authorizing, <a href="https://github.com/jasonwatson-tech/auto-stock-bot" target="_blank" rel="noopener">learn more about Auto Stock Bot</a>.</p>
+      <details id="keysAlt" style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Or paste your API keys instead</summary><div id="keysSlot"></div></details>
+    </div>
+    <div id="keysForm">
     <p style="margin:6px 0 4px;color:var(--muted);font-size:14px">No Alpaca account yet? <a href="https://alpaca.markets" target="_blank" rel="noopener">Sign up free</a>. A practice-only account needs no money.</p>
     <ol>
       <li>Sign in at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>.</li>
@@ -656,6 +665,7 @@
     <div class="field" style="margin:14px 0"><label>Secret Key</label><input type="password" id="kSecret" autocomplete="off"></div>
     <div class="err-text" id="kErr"></div>
     <button class="btn go" id="kSave">Connect</button>
+    </div>
   </div>
 </div>
 
@@ -707,6 +717,9 @@ async function refresh(){
 function render(){
   const a = S.account, st = S.settings;
   $("connect").classList.toggle("open", !S.connected);
+  if (S.oauth_available && $("oauthBox").hidden) {   // one-click sign-in first; keys tucked under "Or paste…"
+    $("oauthBox").hidden = false; $("keysSlot").appendChild($("keysForm"));
+  }
   let alerts = "";
   if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to Alpaca.</div>`;
   if (S.error) alerts += `<div class="alert err">${esc(S.error)}</div>`;

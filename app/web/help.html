@@ -98,21 +98,28 @@
   <p>The bot is connected to an <b>Alpaca paper account</b>. The prices are real, but the money is pretend, so nothing you do here can lose real money. The bot is locked to paper trading and refuses keys for a real-money account.</p>
   <p>That makes it a safe way to learn how stocks move, how a trading plan behaves over time, and how it feels to win and lose.</p>
 
-  <h3 id="alpaca-keys">Your Alpaca account and keys</h3>
-  <p>The bot places its practice trades with <b>Alpaca</b>, an online broker. You need a free Alpaca account with practice ("paper") trading. A practice-only account needs no money.</p>
+  <h3 id="alpaca-keys">Connecting your Alpaca account</h3>
+  <p>The bot places its practice trades with <b>Alpaca</b>, an online broker. You need a free Alpaca account; every account includes practice ("paper") trading, and it needs no money. Sign up at <a href="https://alpaca.markets" target="_blank" rel="noopener">alpaca.markets</a> and confirm your email address.</p>
+  <p><b>The easy way: Connect with Alpaca.</b></p>
   <ol>
-    <li><b>Sign up</b> at <a href="https://alpaca.markets" target="_blank" rel="noopener">alpaca.markets</a> and confirm your email address.</li>
-    <li><b>Sign in</b> at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>.</li>
-    <li>In the <b>upper-left corner</b>, choose your <b>Paper Trading</b> account. Its number starts with <b>PA</b>.</li>
-    <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
-    <li>Copy the <b>API Key ID</b> (starts with <b>PK</b>) and the <b>Secret Key</b>. Alpaca shows the Secret Key <b>only once</b>. If you lose it, click <b>Regenerate</b> for a new pair.</li>
+    <li>In the app, click <span class="ui">Connect with Alpaca</span>.</li>
+    <li>Sign in on Alpaca's page if it asks.</li>
+    <li>Check that your <b>Paper</b> account (number starts with <b>PA</b>) is ticked, and click <b>Allow</b>.</li>
+    <li>You'll see <b>Connected!</b> and go back to the app.</li>
   </ol>
-  <p><b>Where to enter them:</b> the installer window asks for them (right-click in the window to paste, then press Enter). If you skipped that, the app shows a <b>Connect your Alpaca practice account</b> box: paste both keys and click <b>Connect</b>. If you make new keys on Alpaca later, click <span class="ui">↻ Restart</span> and the app will ask for them. For a brand-new practice account, use <span class="ui">⚙ Settings</span> → <b>Start over</b>.</p>
-  <div class="warn"><b>Keep them private.</b> Your keys work like a password for your practice account. The app saves them only on this computer and sends them only to Alpaca. Keys starting with <b>AK</b> are for real money and are refused.</div>
+  <p>You can remove the app's access anytime on Alpaca's website. To connect a different practice account, use <span class="ui">⚙ Settings</span> → <b>Start over</b>.</p>
+  <p><b>Or paste API keys.</b> This works too:</p>
+  <ol>
+    <li>Sign in at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a> and choose your <b>Paper Trading</b> account in the <b>upper-left corner</b>.</li>
+    <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
+    <li>Copy the <b>API Key ID</b> (starts with <b>PK</b>) and the <b>Secret Key</b>. Alpaca shows the Secret Key <b>only once</b>; if you lose it, click <b>Regenerate</b>.</li>
+    <li>Paste them in the installer window (right-click to paste, then Enter), or in the app under <b>Or paste your API keys instead</b>.</li>
+  </ol>
+  <div class="warn"><b>Keep them private.</b> Your connection and keys work like a password for your practice account. The app saves them only on this computer and sends them only to Alpaca. Keys starting with <b>AK</b> are for real money and are refused.</div>
 
   <h3 id="first-steps">Your first 5 minutes</h3>
   <ol>
-    <li><b>Connect your account.</b> The installer asks for your two Alpaca <b>paper</b> keys. If you skipped that, the app asks the first time it opens. See <a href="#alpaca-keys">Your Alpaca account and keys</a> for where to find them.</li>
+    <li><b>Connect your account.</b> Click <span class="ui">Connect with Alpaca</span> and then <b>Allow</b>. See <a href="#alpaca-keys">Connecting your Alpaca account</a>.</li>
     <li><b>Leave "Place practice trades" off</b> for now. In this <b>Watch only</b> mode the bot shows what it <i>would</i> buy, without buying anything.</li>
     <li><b>Press <span class="ui">Start</span>.</b> The bot checks the market every 30 minutes while it's open (8:30 AM–3:00 PM Central, weekdays).</li>
     <li><b>Read <span class="ui">What the bot is doing</span></b> on the right. Every check is explained there.</li>

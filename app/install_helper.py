@@ -15,7 +15,7 @@ import features as F
 
 HERE = Path(__file__).resolve().parent
 NAME = "Auto Stock Bot"
-VERSION = "1.7.2"
+VERSION = "1.8.0"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoStockBot"
 LAUNCHER = HERE / f"Start {NAME}.bat"
 UNINSTALLER = HERE / f"Uninstall {NAME}.bat"
@@ -95,6 +95,17 @@ def ask_keys():
         print("  Your Alpaca keys are already saved. Nothing to do.")
         return
     print()
+    try:
+        import config
+        one_click = bool(config.ALPACA_OAUTH_CLIENT_ID and config.ALPACA_OAUTH_CLIENT_SECRET)
+    except Exception:
+        one_click = False
+    if one_click:
+        print("  EASIEST: just press Enter now. When the app opens, click")
+        print("  'Connect with Alpaca', sign in on Alpaca's page and click Allow.")
+        print("  No keys to copy.")
+        print()
+        print("  Or, if you already have your API keys, paste them below.")
     print("  Connect your free Alpaca PRACTICE (paper) account.")
     print("  No account yet? Sign up free at https://alpaca.markets (no money needed).")
     print()
@@ -113,7 +124,7 @@ def ask_keys():
         print()
         key = input("  API Key (starts with PK): ").strip()
         if not key:
-            print("  Skipped. The app will ask for your keys when it opens.")
+            print("  OK. The app will help you connect when it opens.")
             return
         if not key.startswith("PK"):
             print("  That isn't a paper key. Paper keys start with PK.")

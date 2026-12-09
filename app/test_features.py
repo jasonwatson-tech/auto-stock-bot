@@ -410,3 +410,47 @@ def test_installer_asks_for_keys(tmp_path, monkeypatch):
     (tmp_path / ".env").unlink()
     ih.ask_keys()   # Enter skips
     assert not (tmp_path / ".env").exists()
+
+
+def test_connect_with_alpaca(tmp_path, monkeypatch):
+    import app, io, json as _j, urllib.parse as up
+    monkeypatch.setattr(app, "ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr(app.C, "ALPACA_OAUTH_CLIENT_ID", "cid", raising=False)
+    monkeypatch.setattr(app.C, "ALPACA_OAUTH_CLIENT_SECRET", "csecret", raising=False)
+    assert app.oauth_available()
+    url = app.oauth_start_url()
+    q = dict(up.parse_qsl(up.urlparse(url).query))
+    assert q["env"] == "paper" and q["client_id"] == "cid" and q["redirect_uri"].startswith("http://localhost:")
+
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+    sent = {}
+    def fake_urlopen(req, timeout=0):
+        sent["body"] = req.data.decode()
+        return R(_j.dumps({"access_token": "tok123", "token_type": "bearer"}).encode())
+    monkeypatch.setattr(app.urllib.request, "urlopen", fake_urlopen)
+
+    class FakeBroker:
+        def __init__(self):
+            assert app.os.environ.get("ALPACA_OAUTH_TOKEN") == "tok123"
+        def account(self):
+            return {"equity": 100000.0}
+    monkeypatch.setattr(app, "AlpacaBroker", FakeBroker)
+    e = app.Engine.__new__(app.Engine)
+    e.add = lambda *a, **k: None
+    assert app.oauth_finish(e, {"state": "forged", "code": "x"})[0] is False      # unknown state refused
+    ok, msg = app.oauth_finish(e, {"state": q["state"], "code": "abc"})
+    assert ok and "100,000" in msg and "client_secret=csecret" in sent["body"]
+    assert (tmp_path / ".env").read_text() == "ALPACA_OAUTH_TOKEN=tok123\n"
+    assert app.oauth_finish(e, {"state": q["state"], "code": "abc"})[0] is False  # a link works only once
+    assert app.oauth_finish(e, {"error": "access_denied"})[0] is False
+    monkeypatch.delenv("ALPACA_OAUTH_TOKEN", raising=False)
+
+
+def test_broker_uses_oauth_token(monkeypatch):
+    import broker
+    monkeypatch.setenv("ALPACA_OAUTH_TOKEN", "tok9")
+    b = broker.AlpacaBroker()
+    assert b.headers["Authorization"] == "Bearer tok9" and "APCA-API-KEY-ID" not in b.headers
+    monkeypatch.delenv("ALPACA_OAUTH_TOKEN")

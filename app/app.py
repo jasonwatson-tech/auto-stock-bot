@@ -48,7 +48,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.7.2"
+APP_VERSION = "1.8.0"
 UPDATE_REPO = "jasonwatson-tech/auto-stock-bot"   # GitHub project where new versions are published
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
@@ -1013,6 +1013,7 @@ class Engine:
     def state(self):
         out = {
             "connected": self.broker is not None,
+            "oauth_available": oauth_available(),
             "other_bot": not isinstance(self.broker, DemoBroker) and not bot.has_trading_lock(),
             "demo": isinstance(self.broker, DemoBroker) if self.broker else False,
             "app_name": APP_NAME,
@@ -1389,6 +1390,92 @@ ENGINE: Engine | None = None
 SERVER = None
 
 
+# ---------------------------------------------------------------------------
+# "Connect with Alpaca" (OAuth): sign in on Alpaca's site instead of copying keys
+# ---------------------------------------------------------------------------
+OAUTH_AUTHORIZE = "https://app.alpaca.markets/oauth/authorize"
+OAUTH_TOKEN_URL = "https://api.alpaca.markets/oauth/token"
+OAUTH_REDIRECT = f"http://localhost:{PORT}/oauth/callback"
+_oauth_states: dict[str, float] = {}
+
+
+def oauth_available() -> bool:
+    return bool(getattr(C, "ALPACA_OAUTH_CLIENT_ID", "") and getattr(C, "ALPACA_OAUTH_CLIENT_SECRET", ""))
+
+
+def oauth_start_url() -> str:
+    state = secrets.token_urlsafe(24)
+    now = time.time()
+    for k in [k for k, t in _oauth_states.items() if now - t > 900]:
+        _oauth_states.pop(k, None)
+    _oauth_states[state] = now
+    return OAUTH_AUTHORIZE + "?" + urllib.parse.urlencode({
+        "response_type": "code", "client_id": C.ALPACA_OAUTH_CLIENT_ID, "redirect_uri": OAUTH_REDIRECT,
+        "state": state, "scope": "account:write trading data", "env": "paper"})
+
+
+def save_credentials(e, token: str | None = None, key: str | None = None, secret: str | None = None):
+    """Saves either an OAuth token or a key pair to .env (only on this computer) and uses it right away."""
+    for k in ("ALPACA_OAUTH_TOKEN", "ALPACA_API_KEY", "ALPACA_SECRET_KEY"):
+        os.environ.pop(k, None)
+    if token:
+        os.environ["ALPACA_OAUTH_TOKEN"] = token
+        text = f"ALPACA_OAUTH_TOKEN={token}\n"
+    else:
+        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = key, secret
+        text = f"ALPACA_API_KEY={key}\nALPACA_SECRET_KEY={secret}\n"
+    b = AlpacaBroker()
+    acct = b.account()            # proves it works before anything is saved
+    if ENV_FILE.exists():         # keep the previous keys, just in case
+        try:
+            import shutil
+            shutil.copy2(ENV_FILE, ENV_FILE.with_name(".env.backup"))
+        except OSError:
+            pass
+    ENV_FILE.write_text(text, encoding="utf-8")
+    e.broker = b
+    e.add("start", "Connected to your Alpaca paper account", "You're ready. Press Start when you'd like the bot to begin.")
+    return acct
+
+
+def oauth_finish(e, query: dict) -> tuple[bool, str]:
+    """Handles Alpaca sending the person back after they click Allow (or Cancel)."""
+    if query.get("error"):
+        return False, "You didn't allow the connection on Alpaca's page. Nothing was changed. You can try again any time."
+    state, code = query.get("state", ""), query.get("code", "")
+    if not state or _oauth_states.pop(state, None) is None or not code:
+        return False, "This sign-in link has expired. Go back to the app and click Connect with Alpaca again."
+    body = urllib.parse.urlencode({"grant_type": "authorization_code", "code": code, "client_id": C.ALPACA_OAUTH_CLIENT_ID,
+                                   "client_secret": C.ALPACA_OAUTH_CLIENT_SECRET, "redirect_uri": OAUTH_REDIRECT}).encode()
+    try:
+        req = urllib.request.Request(OAUTH_TOKEN_URL, data=body, method="POST",
+                                     headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            token = json.loads(r.read()).get("access_token", "")
+        if not token:
+            raise ValueError("no access token came back")
+    except Exception as ex:
+        log.warning("Connect with Alpaca failed: %s", ex)
+        return False, f"Alpaca didn't finish the connection ({ex}). Please try again."
+    try:
+        acct = save_credentials(e, token=token)
+    except Exception as ex:
+        return False, ("Connected, but that account couldn't be reached as a PAPER (practice) account. "
+                       f"On Alpaca's page, make sure you choose your Paper account. ({ex})")
+    return True, f"Your Alpaca practice account (${float(acct['equity']):,.0f}) is connected."
+
+
+def oauth_page(ok: bool, msg: str) -> bytes:
+    home = f"http://127.0.0.1:{PORT}/"
+    color, title = ("#17845a", "Connected!") if ok else ("#c23b2a", "Not connected")
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>{APP_NAME}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">{'<meta http-equiv="refresh" content="3;url=' + home + '">' if ok else ''}
+<style>body{{font:16px/1.6 "Segoe UI",system-ui,sans-serif;background:#f4f2ee;color:#1c2230;display:grid;place-items:center;min-height:90vh;margin:0}}
+.c{{background:#fff;border-radius:16px;padding:32px 36px;max-width:440px;text-align:center;box-shadow:0 4px 16px rgba(28,34,48,.08)}}
+h1{{color:{color};font-size:24px;margin:0 0 8px}}a{{display:inline-block;margin-top:16px;background:#17845a;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600}}</style>
+</head><body><div class="c"><h1>{title}</h1><p>{msg}</p>{'<p style="color:#6b7280;font-size:14px">Taking you back to the app…</p>' if ok else ''}<a href="{home}">Back to {APP_NAME}</a></div></body></html>""".encode()
+
+
 def connect_broker():
     load_env(ENV_FILE)
     try:
@@ -1431,6 +1518,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (WEB / "help.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/state":
             return self._send(200, ENGINE.state())
+        if self.path == "/oauth/start":
+            if not oauth_available():
+                return self._send(404, oauth_page(False, "Connect with Alpaca isn't set up in this copy. Paste your API keys instead."), "text/html; charset=utf-8")
+            self.send_response(302)
+            self.send_header("Location", oauth_start_url())
+            self.end_headers()
+            return
+        if self.path.startswith("/oauth/callback"):
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            ok, msg = oauth_finish(ENGINE, q)
+            return self._send(200 if ok else 400, oauth_page(ok, msg), "text/html; charset=utf-8")
         if self.path.startswith("/api/stock?"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
@@ -1567,15 +1665,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("That isn't a paper key. Paper keys start with PK. Make sure Alpaca says 'Paper' at the top left.")
             if not secret:
                 raise ValueError("Paste the secret key too.")
-            os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = key, secret
-            b = AlpacaBroker()
             try:
-                b.account()
+                save_credentials(e, key=key, secret=secret)
             except Exception as ex:
                 raise ValueError(f"Alpaca didn't accept those keys ({ex}).")
-            ENV_FILE.write_text(f"ALPACA_API_KEY={key}\nALPACA_SECRET_KEY={secret}\n", encoding="utf-8")
-            e.broker = b
-            e.add("start", "Connected to your Alpaca paper account", "You're ready. Press Start when you'd like the bot to begin.")
         else:
             raise ValueError("unknown action")
 
@@ -1595,15 +1688,21 @@ def start_over(e: Engine, body: dict) -> dict:
         except Exception:
             pass
     old_env = (os.environ.get("ALPACA_API_KEY"), os.environ.get("ALPACA_SECRET_KEY"))
+    old_token = os.environ.pop("ALPACA_OAUTH_TOKEN", None)   # keys win over a Connect-with-Alpaca sign-in here
+
+    def restore():
+        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = old_env[0] or "", old_env[1] or ""
+        if old_token:
+            os.environ["ALPACA_OAUTH_TOKEN"] = old_token
     os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = key, secret
     try:
         b = AlpacaBroker()
         acct = b.account()
     except Exception as ex:
-        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = old_env[0] or "", old_env[1] or ""
+        restore()
         raise ValueError(f"Alpaca didn't accept those keys ({ex}).")
     if old_number and acct["number"] == old_number:
-        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = old_env[0] or "", old_env[1] or ""
+        restore()
         raise ValueError(f"Those keys still open your old account ({old_number}). After resetting on Alpaca's website, "
                          "generate new keys there and paste the new ones.")
     if e.running:

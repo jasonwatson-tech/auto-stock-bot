@@ -12,7 +12,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1c2230)
 [![MIT license](https://img.shields.io/badge/license-MIT-6b7280)](LICENSE)
 
-[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Get Alpaca keys](#step-1-get-your-free-alpaca-practice-account-and-keys) · [Install](#step-2-install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq) · [Code signing policy](CODE_SIGNING.md)
+[**Download**](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest) · [Get Alpaca](#step-1-get-a-free-alpaca-practice-account) · [Install](#step-2-install-in-2-minutes) · [Features](#features) · [Safety](#built-to-be-careful) · [FAQ](#faq) · [Code signing policy](CODE_SIGNING.md)
 
 <br>
 
@@ -36,38 +36,35 @@ Auto Stock Bot buys and sells US stocks for you, following a careful set of rule
 
 That's all. The installer sets up everything else the app needs.
 
-## Step 1: Get your free Alpaca practice account and keys
-
-The bot connects to Alpaca with two **API keys**, a bit like a username and password made just for apps. You create them once on Alpaca's website.
+## Step 1: Get a free Alpaca practice account
 
 1. **Sign up** at [alpaca.markets](https://alpaca.markets), using **Sign Up** at the top right. Confirm your email address with the link Alpaca sends you.
-2. **Sign in** at [app.alpaca.markets](https://app.alpaca.markets).
-3. **Switch to practice money.** In the **upper-left corner**, choose your **Paper Trading** account. It shows a paper account number that starts with **PA**. If it shows a live account instead, click it and pick the paper one.
-4. **Make your keys.** On the **Home** page, find the **API Keys** box on the right side and click **Generate New Keys**. Alpaca shows two keys:
-   - **API Key ID**, which starts with **PK** (PK means paper; live keys start with AK and the bot refuses them);
-   - **Secret Key**, a longer code.
-5. **Copy both keys right away.** Paste them into a note for a minute. **Alpaca shows the Secret Key only once.** If you lose it, click **Regenerate** to make a new pair; the old pair stops working.
-
-> [!TIP]
-> Treat your keys like a password. Don't post them or share them. The bot saves them only on your own computer (in a file named `.env` in the app's folder) and sends them only to Alpaca.
+2. That's it. Every Alpaca account comes with a **Paper Trading** (practice money) account, with a number that starts with **PA**.
 
 ## Step 2: Install in 2 minutes
 
 1. **[Download the installer zip](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest)** (`AutoStockBot-Setup-….zip`) from the latest release.
 2. Right-click the zip → **Extract All** → **Extract**.
-3. Double-click **Install Auto Stock Bot**.
-4. **Enter your keys when the installer asks.** The black installer window shows `API Key (starts with PK):`.
-   - Paste your API Key ID by **right-clicking** in the window (or pressing **Ctrl+V**), then press **Enter**.
-   - Do the same for the **Secret Key**.
-   - The installer checks the keys with Alpaca and shows *"Connected! Your practice account has $100,000."* (or whatever your practice balance is).
-   - No keys yet? Just press **Enter** to skip. The app shows a **Connect your Alpaca practice account** box when it opens; paste the keys there and click **Connect**.
-5. The app opens in your web browser. Press **Start**. It begins in **Watch only** mode, which shows what it *would* buy without buying anything.
+3. Double-click **Install Auto Stock Bot**. When it asks for keys, just press **Enter** to skip; the app has an easier way.
+4. The app opens in your web browser. Click **Connect with Alpaca**, sign in to Alpaca, check that your **Paper** account is ticked, and click **Allow**. You'll see *"Connected!"* and land back in the app.
+5. Press **Start**. It begins in **Watch only** mode, which shows what it *would* buy without buying anything.
 
 > [!NOTE]
 > If Windows says **"Windows protected your PC"**, click **More info → Run anyway**. Windows shows this for programs that don't have a paid signing certificate.
 
-**Updating:** the app shows a green note when a new version is out. Run the new installer; your keys, settings and trade history are kept, and it won't ask for your keys again.
-**Made new keys on Alpaca?** Click **↻ Restart** in the app; it will ask for the new ones.
+<details>
+<summary><b>Rather paste API keys instead?</b> (works too)</summary>
+
+1. Sign in at [app.alpaca.markets](https://app.alpaca.markets) and choose your **Paper Trading** account in the **upper-left corner** (number starts with **PA**).
+2. On the **Home** page, find the **API Keys** box on the right and click **Generate New Keys**. You get an **API Key ID** (starts with **PK**; live keys start with AK and the bot refuses them) and a **Secret Key**.
+3. **Copy both right away**: Alpaca shows the Secret Key only once. Lost it? Click **Regenerate**.
+4. Paste them when the installer asks (right-click in the black window to paste, then **Enter**), or in the app under **Or paste your API keys instead**.
+
+Treat keys like a password. The bot saves them only on your computer (in `.env` in the app's folder) and sends them only to Alpaca.
+</details>
+
+**Updating:** the app shows a green note when a new version is out. Run the new installer; your connection, settings and trade history are kept.
+**Connection stopped working?** Open **⚙ Settings → Start over**, or click **Connect with Alpaca** again.
 **Want a fresh practice account?** Open **⚙ Settings → Start over**. It walks you through it.
 **Removing:** Windows Settings → Apps → Installed apps → Auto Stock Bot → Uninstall.
 
@@ -134,7 +131,7 @@ Click a stock for what the company does, a 3-month chart with your buy, stop and
 | **Bad-day brake** | New buys pause for the day if the account falls 2%. |
 | **Paper only** | Real-money keys are refused. |
 
-Your Alpaca keys are saved only on your computer and are sent only to Alpaca.
+Your Alpaca sign-in (or keys) is saved only on your computer and is sent only to Alpaca. You can remove the app's access anytime on Alpaca's website.
 
 ## FAQ
 

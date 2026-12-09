@@ -87,6 +87,10 @@ def _price(x: float) -> str:
 
 class AlpacaBroker:
     def __init__(self):
+        token = os.getenv("ALPACA_OAUTH_TOKEN", "").strip()
+        if token:  # connected with "Connect with Alpaca"; every request still goes to the PAPER address
+            self.headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+            return
         key = os.getenv("ALPACA_API_KEY", "").strip()
         secret = os.getenv("ALPACA_SECRET_KEY", "").strip()
         if not key or not secret:
