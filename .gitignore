@@ -1,5 +1,6 @@
 # Private to each computer: never upload these
 .env
+.env.backup
 app/.env
 settings.json
 journal.json
@@ -17,4 +18,5 @@ __pycache__/
 
 # Built installers go on the Releases page, not in the code
 *.zip
+*.exe
 python/
