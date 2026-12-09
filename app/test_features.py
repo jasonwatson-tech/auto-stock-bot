@@ -390,3 +390,23 @@ def test_version_compare_and_update_check(monkeypatch):
     rel["tag_name"] = "v1.0.0"
     e.check_update()
     assert e.update is None
+
+
+def test_installer_asks_for_keys(tmp_path, monkeypatch):
+    import install_helper as ih, broker, builtins
+    monkeypatch.setattr(ih, "HERE", tmp_path)
+    answers = iter(["AKLIVE123", "PKGOOD123", "", "PKGOOD123", "secret999"])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(answers))
+
+    class FakeBroker:
+        def account(self):
+            return {"equity": 100000.0}
+    monkeypatch.setattr(broker, "AlpacaBroker", FakeBroker)
+    ih.ask_keys()   # live key refused, then a missing secret, then good keys
+    assert (tmp_path / ".env").read_text() == "ALPACA_API_KEY=PKGOOD123\nALPACA_SECRET_KEY=secret999\n"
+    ih.ask_keys()   # already saved: asks nothing
+    skip = iter([""])
+    monkeypatch.setattr(builtins, "input", lambda prompt="": next(skip))
+    (tmp_path / ".env").unlink()
+    ih.ask_keys()   # Enter skips
+    assert not (tmp_path / ".env").exists()

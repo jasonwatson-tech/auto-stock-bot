@@ -2,6 +2,7 @@
 Used by the installer and uninstaller (not needed day to day).
 
     python install_helper.py install     shortcuts + an entry in Windows' Apps list
+    python install_helper.py keys        asks for the Alpaca paper keys (skipped if they're already saved)
     python install_helper.py uninstall   removes them again
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ import features as F
 
 HERE = Path(__file__).resolve().parent
 NAME = "Auto Stock Bot"
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoStockBot"
 LAUNCHER = HERE / f"Start {NAME}.bat"
 UNINSTALLER = HERE / f"Uninstall {NAME}.bat"
@@ -87,6 +88,52 @@ def install():
     print(f"  Listed in Settings > Apps as '{NAME}'")
 
 
+def ask_keys():
+    """Asks for the Alpaca paper keys in the installer window and checks them with Alpaca."""
+    env = HERE / ".env"
+    if env.exists():
+        print("  Your Alpaca keys are already saved. Nothing to do.")
+        return
+    print()
+    print("  Connect your free Alpaca PRACTICE (paper) account.")
+    print("  1. Go to https://app.alpaca.markets and sign in (or sign up, it's free).")
+    print("  2. Make sure the top left of the page says 'Paper'.")
+    print("  3. On the Home page, find 'API Keys' and click 'Generate New Keys'.")
+    print()
+    print("  To paste here: right-click in this window, or press Ctrl+V.")
+    print("  To skip and do this later in the app: just press Enter.")
+    import broker
+    for attempt in range(3):
+        print()
+        key = input("  API Key (starts with PK): ").strip()
+        if not key:
+            print("  Skipped. The app will ask for your keys when it opens.")
+            return
+        if not key.startswith("PK"):
+            print("  That isn't a paper key. Paper keys start with PK.")
+            print("  Check that Alpaca says 'Paper' at the top left, then try again.")
+            continue
+        secret = input("  Secret Key: ").strip()
+        if not secret:
+            print("  The secret key is needed too.")
+            continue
+        import os
+        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = key, secret
+        print("  Checking with Alpaca...")
+        try:
+            acct = broker.AlpacaBroker().account()
+        except Exception as ex:
+            print(f"  Alpaca didn't accept those keys ({ex}).")
+            print("  Copy both keys again (the secret is shown only once, so you may need to make new ones).")
+            continue
+        env.write_text(f"ALPACA_API_KEY={key}\nALPACA_SECRET_KEY={secret}\n", encoding="utf-8")
+        print(f"  Connected! Your practice account has ${float(acct['equity']):,.0f}.")
+        print("  The keys are saved only on this computer.")
+        return
+    print()
+    print("  Let's leave it for now. The app will ask for your keys when it opens.")
+
+
 def uninstall():
     _remove(F.desktop_folder(), NAME)
     programs = F._known_folder(0x02)
@@ -104,4 +151,4 @@ def uninstall():
 if __name__ == "__main__":
     if not F.IS_WINDOWS:
         sys.exit("This only works on Windows.")
-    {"install": install, "uninstall": uninstall}[sys.argv[1] if len(sys.argv) > 1 else "install"]()
+    {"install": install, "keys": ask_keys, "uninstall": uninstall}[sys.argv[1] if len(sys.argv) > 1 else "install"]()

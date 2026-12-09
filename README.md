@@ -36,7 +36,7 @@ You need a Windows 10 or 11 computer and a free [Alpaca account](https://app.alp
 1. **[Download the installer zip](https://github.com/jasonwatson-tech/auto-stock-bot/releases/latest)** (`AutoStockBot-Setup-….zip`) from the latest release.
 2. Right-click the zip → **Extract All** → **Extract**.
 3. Double-click **Install Auto Stock Bot**.
-4. Paste your two Alpaca **paper** keys when the app opens. In Alpaca, make sure the top left says **Paper**, then click **API Keys → Generate New Keys**. The first key starts with **PK**.
+4. When the installer asks, paste your two Alpaca **paper** keys. It checks them with Alpaca right away. In Alpaca, make sure the top left says **Paper**, then click **API Keys → Generate New Keys**. The first key starts with **PK**. You can also press Enter to skip, and the app will ask when it opens.
 
 > [!NOTE]
 > If Windows says **"Windows protected your PC"**, click **More info → Run anyway**. Windows shows this for programs that don't have a paid signing certificate.

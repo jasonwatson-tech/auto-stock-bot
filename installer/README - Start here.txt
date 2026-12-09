@@ -17,11 +17,13 @@ INSTALL (about 2 minutes)
   3. If a blue box says "Windows protected your PC":
      click "More info", then "Run anyway". (Windows shows this for any
      program that isn't from a big company. It's expected.)
-  4. Wait until the window says "Done". The bot then opens in your
+  4. When the window asks, paste your two Alpaca PAPER keys
+     (right-click in the window to paste). To get them: on Alpaca's
+     Home page, find "API Keys" on the right and click
+     "Generate New Keys". The first key starts with PK.
+     Or press Enter to skip, and the app will ask for them instead.
+  5. Wait until the window says "Done". The bot then opens in your
      web browser.
-  5. Paste your two Alpaca PAPER keys. To get them: on Alpaca's Home page,
-     find "API Keys" on the right and click "Generate New Keys".
-     (The first key starts with PK.)
 
 USING IT
   - Open it any time with the "Auto Stock Bot" icon on your desktop.

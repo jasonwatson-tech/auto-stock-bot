@@ -35,7 +35,7 @@ if not errorlevel 1 (
   goto waitclosed
 )
 
-echo   [1/5] Copying the app...
+echo   [1/6] Copying the app...
 robocopy "%SRC%" "%DEST%" /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP /XF .env settings.json "trade_log*.csv" /XD logs python >nul
 if errorlevel 8 (
   echo   Copying failed. Restart the computer and try again.
@@ -43,7 +43,7 @@ if errorlevel 8 (
   exit /b 1
 )
 
-echo   [2/5] Getting Python ^(free, official, kept inside the app folder^)...
+echo   [2/6] Getting Python ^(free, official, kept inside the app folder^)...
 if exist "%PYDIR%\python.exe" "%PYDIR%\python.exe" -c "import ssl" >nul 2>&1 && goto python_ready
 if exist "%PYDIR%" rmdir /s /q "%PYDIR%"
 mkdir "%PYDIR%" >nul 2>&1
@@ -91,20 +91,24 @@ call "%DEST%\setup.bat" >nul 2>&1
 :python_found
 cd /d "%~dp0"
 
-echo   [3/5] Telling Windows these files are safe...
+echo   [3/6] Telling Windows these files are safe...
 powershell -NoProfile -Command "Get-ChildItem -LiteralPath $env:DEST -Recurse -File | Unblock-File" >nul 2>&1
 
-echo   [4/5] Adding the Auto Stock Bot icon to your desktop and Start menu...
+echo   [4/6] Adding the Auto Stock Bot icon to your desktop and Start menu...
 %PY% "%DEST%\install_helper.py" install
 if errorlevel 1 echo         ^(Shortcuts couldn't be made. You can still open it from "%DEST%".^)
 
-echo   [5/5] Opening Auto Stock Bot...
+echo   [5/6] Connecting your Alpaca practice account...
+%PY% "%DEST%\install_helper.py" keys
+echo.
+echo   [6/6] Opening Auto Stock Bot...
 start "" "%DEST%\Start Auto Stock Bot.bat"
 echo.
 echo   ==========================================================
 echo     Done! Auto Stock Bot opens in your web browser shortly.
 echo.
-echo     Next: paste your Alpaca paper keys when it asks.
+if not exist "%DEST%\.env" echo     Next: paste your Alpaca paper keys when it asks.
+if exist "%DEST%\.env" echo     Next: press Start in the app to let the bot watch the market.
 echo     Later: open it with the Auto Stock Bot icon on your desktop.
 echo   ==========================================================
 echo.
