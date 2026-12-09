@@ -1,0 +1,2 @@
+# No packages needed: the bot uses only Python's built-in parts.
+# (Only for running the optional tests: pip install pytest)

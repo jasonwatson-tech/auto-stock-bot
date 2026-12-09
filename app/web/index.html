@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__APP_NAME__</title>
+<link rel="icon" href="/icon.ico">
+<style>
+  :root{
+    --bg:#f4f2ee; --card:#fff; --ink:#1c2230; --muted:#6b7280; --line:#e7e3dc;
+    --green:#17845a; --green-soft:#e4f3ec; --red:#c23b2a; --red-soft:#fbe9e6;
+    --amber:#b7791f; --amber-soft:#fdf3e1; --blue:#2f5fd0; --blue-soft:#e8eefc;
+    --radius:16px; --shadow:0 1px 2px rgba(28,34,48,.06),0 4px 16px rgba(28,34,48,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--ink);display:grid;place-items:center}
+  .brand{font-weight:700;font-size:19px;letter-spacing:-.01em}
+  .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--amber-soft);color:var(--amber)}
+  header .spacer{flex:1}
+  .iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+  .iconbtn:hover{background:#faf9f7}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  h2{font-size:15px;margin:0 0 14px;font-weight:650}
+  h2 small{font-weight:400;color:var(--muted);margin-left:6px}
+  .grid{display:grid;gap:16px}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:22px;align-items:center;margin-bottom:16px;padding:14px 20px}
+  .status{display:flex;align-items:center;gap:14px}
+  .dot{width:14px;height:14px;border-radius:50%;background:#c9c4bb;flex:none;position:relative}
+  .dot.on{background:var(--green)}
+  .dot.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--green);opacity:.35;animation:pulse 2s infinite}
+  .dot.watch{background:var(--blue)} .dot.watch::after{border-color:var(--blue)}
+  @keyframes pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(1.4);opacity:0}}
+  .status h1{font-size:18px;margin:0;letter-spacing:-.01em}
+  .status p{margin:2px 0 0;color:var(--muted)}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .btn{border:0;border-radius:12px;padding:10px 20px;font:600 15px "Segoe UI",system-ui,sans-serif;cursor:pointer;transition:transform .05s,filter .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn.go{background:var(--green);color:#fff} .btn.go:hover{filter:brightness(1.07)}
+  .btn.stop{background:var(--red);color:#fff} .btn.stop:hover{filter:brightness(1.07)}
+  .btn.ghost{background:#f1efea;color:var(--ink)} .btn.ghost:hover{background:#e9e6df}
+  .btn:disabled{opacity:.5;cursor:default}
+  .seg{display:inline-flex;background:#f1efea;border-radius:12px;padding:4px;gap:2px}
+  .seg button{border:0;background:transparent;padding:8px 12px;border-radius:9px;font:600 13.5px "Segoe UI",system-ui,sans-serif;color:var(--muted);cursor:pointer}
+  .seg button:hover{color:var(--ink)}
+  .seg button.sel{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .switchwrap{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 12px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:var(--card);font:inherit;color:var(--ink);text-align:left}
+  .switchwrap:hover{border-color:#cfc9bf;box-shadow:var(--shadow)}
+  .switch{flex:none;width:46px;height:26px;border-radius:99px;background:#cfc9bf;position:relative;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  .switchwrap[aria-checked=true] .switch{background:var(--green)}
+  .switchwrap[aria-checked=true] .switch::after{transform:translateX(20px)}
+  .switchwrap b{display:block;font-size:14px}
+  .switchwrap small{display:block;font-size:12.5px;color:var(--muted)}
+  .switchwrap[aria-checked=true] small{color:var(--green);font-weight:600}
+  .modepill{font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px}
+  .modepill.watch{background:var(--blue-soft);color:var(--blue)} .modepill.trade{background:var(--green-soft);color:var(--green)}
+
+  /* stats */
+  .stats{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+  .stat .label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
+  .stat .value{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+  .stat .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .meter{height:8px;border-radius:99px;background:#efece6;margin-top:10px;overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .4s}
+
+  .main{grid-template-columns:1.55fr 1fr;align-items:start}
+  .chart svg{width:100%;height:190px;display:block}
+
+  /* positions */
+  .pos{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .pos:last-child{margin-bottom:0}
+  .pos-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .ticker{font-weight:700;font-size:17px}
+  .pos-top .meta{color:var(--muted);font-size:13px}
+  .track{position:relative;height:10px;border-radius:99px;margin:24px 0 8px;background:linear-gradient(90deg,var(--red-soft),#f3f1ec 45%,var(--green-soft))}
+  .track .entry{position:absolute;top:-4px;width:2px;height:18px;background:#a8a29a}
+  .track .now{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .track .now span{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap}
+  .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .ends b{color:var(--ink);font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:14px}
+
+  /* activity */
+  .feed{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
+  .feed li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .feed li:last-child{border-bottom:0}
+  .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px}
+  .k-buy .ic{background:var(--green-soft);color:var(--green)}
+  .k-idle .ic,.k-settings .ic{background:#f1efea;color:var(--muted)}
+  .k-warn .ic,.k-cancel .ic{background:var(--amber-soft);color:var(--amber)}
+  .k-error .ic,.k-stop .ic{background:var(--red-soft);color:var(--red)}
+  .k-start .ic{background:var(--blue-soft);color:var(--blue)}
+  .feed .t{font-weight:600}
+  .feed .d{color:var(--muted);font-size:14px;margin-top:2px}
+  .feed .when{color:var(--muted);font-size:12px;margin-top:4px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:10px;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+  .pill.buy{background:var(--green-soft);color:var(--green)} .pill.cancel{background:var(--amber-soft);color:var(--amber)}
+
+  .alert{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:500}
+  .alert.err{background:var(--red-soft);color:var(--red)}
+  .alert.info{background:var(--blue-soft);color:var(--blue)}
+  .alarm{display:flex;align-items:center;gap:14px;background:var(--red-soft);color:var(--red);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+  .alarm div{flex:1} .alarm b{display:block} .alarm span{color:#7a2a20;font-size:14px}
+  .btn.fix{background:var(--red);color:#fff;padding:9px 16px;font-size:14px;white-space:nowrap}
+  .plan{background:#f8f7f4;border-radius:12px;padding:14px 16px;margin:14px 0}
+  .plan div{display:flex;justify-content:space-between;padding:4px 0}
+  .plan div span:first-child{color:var(--muted)}
+  .tip{cursor:help;border-bottom:1px dotted currentColor}
+
+  /* drawer + modal */
+  .scrim{position:fixed;inset:0;background:rgba(28,34,48,.35);display:none;z-index:10}
+  .scrim.open{display:block}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--card);z-index:11;transform:translateX(100%);transition:transform .25s;padding:24px;overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.1)}
+  .drawer.open{transform:none}
+  .drawer h3{margin:0 0 4px;font-size:20px}
+  .field{margin:22px 0}
+  .field label{display:flex;justify-content:space-between;font-weight:600}
+  .field label output{font-variant-numeric:tabular-nums;color:var(--green)}
+  .field p{margin:4px 0 8px;color:var(--muted);font-size:13px}
+  input[type=range]{width:100%;accent-color:var(--green)}
+  input[type=text],input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:#f1efea;border-radius:99px;padding:3px 6px 3px 11px;font-size:13px;font-weight:600;display:inline-flex;gap:4px;align-items:center}
+  .chip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
+  .modal{position:fixed;inset:0;display:none;place-items:center;z-index:20;background:rgba(28,34,48,.45);padding:20px}
+  .modal.open{display:grid}
+  .modal.tour{z-index:30}
+  .modal .card{max-width:520px;width:100%;padding:28px}
+  .modal ol{padding-left:20px;color:var(--ink)} .modal li{margin:6px 0}
+  .err-text{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+  details.how{margin-top:16px}
+  details.how summary{cursor:pointer;font-weight:650;list-style:none}
+  details.how summary::-webkit-details-marker{display:none}
+  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  .how-grid div{background:#f8f7f4;border-radius:12px;padding:14px;font-size:14px}
+  .how-grid b{display:block;margin-bottom:4px}
+  a{color:var(--blue)}
+  .tk{font-weight:700;color:var(--ink);text-decoration:none;border-bottom:1.5px dotted #b8b1a6;cursor:pointer}
+  .tk:hover{color:var(--blue);border-bottom-color:var(--blue)}
+  .perf{margin-bottom:16px}
+  .perf-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .perf-head h2{margin:0;font-size:18px}
+  .perf-ic{width:30px;height:30px;border-radius:9px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;flex:none}
+  .perf-since{color:var(--muted);font-size:13px;flex:1;min-width:170px}
+  .perf-head .tabs{margin-right:0}
+  .perf-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .ptile{background:#f6f4f0;border-radius:12px;padding:12px 14px;min-width:0}
+  .ptile .pl{font-size:13px;color:var(--muted)}
+  .ptile .pv{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:2px 0 1px;white-space:nowrap}
+  .ptile .ps{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ptile .up{color:var(--green)} .ptile .down{color:var(--red)}
+  @media (max-width:900px){.perf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .score{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .score div{background:#f8f7f4;border-radius:12px;padding:10px 12px}
+  .score span{display:block;color:var(--muted);font-size:12px}
+  .score b{font-size:20px}
+  .pill.win{background:var(--green-soft);color:var(--green)} .pill.loss{background:var(--red-soft);color:var(--red)}
+  .k-sell-win .ic{background:var(--green-soft);color:var(--green)} .k-sell-loss .ic{background:var(--red-soft);color:var(--red)}
+  .feed .t .tk{border-bottom:0} .feed .t a.tk:hover{text-decoration:underline}
+  .drawer.wide{width:min(560px,100%)}
+  .xbtn{position:absolute;top:16px;right:16px;border:0;background:#f1efea;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
+  .stock-price{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .box{background:#f8f7f4;border-radius:12px;padding:14px 16px;margin:14px 0}
+  .box h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .news{list-style:none;padding:0;margin:0}
+  .news li{padding:10px 0;border-bottom:1px solid var(--line)} .news li:last-child{border-bottom:0}
+  .news a{color:var(--ink);font-weight:600;text-decoration:none} .news a:hover{color:var(--blue)}
+  .news small{display:block;color:var(--muted);margin-top:2px}
+  .linkbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .linkbtns a{display:inline-block;padding:9px 14px;border-radius:10px;background:#f1efea;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+  .linkbtns a:hover{background:#e9e6df}
+  .toggle-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .toggle-row b{display:block;font-size:14px} .toggle-row small{color:var(--muted);font-size:13px}
+  .toggle-row .switchwrap{border:0;padding:0;background:none;box-shadow:none}
+  .drawer h3.section-title{margin:32px 0 4px;font-size:16px;padding-top:20px;border-top:1px solid var(--line)}
+  .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stylecard{text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
+  .stylecard:hover{border-color:#cfc9bf}
+  .stylecard.view{border-color:var(--ink)}
+  .stylecard b{display:block;font-size:15px;margin-bottom:2px}
+  .stylecard span{color:var(--muted);font-size:13px;display:block}
+  .stylecard .cur{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--green);background:var(--green-soft);padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.03em}
+  .steps{margin:14px 0 0;padding-left:20px;color:#3d4454} .steps li{margin:4px 0}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+  .legend i.dash{border-top-style:dashed}
+  .spin{display:inline-block;width:16px;height:16px;border:2.5px solid #d8d3ca;border-top-color:var(--ink);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .healthpill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px 6px 10px;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+  .healthpill i{width:10px;height:10px;border-radius:50%;background:var(--green)}
+  .healthpill.warn i{background:#d79b22} .healthpill.bad i{background:var(--red)}
+  .hlist{list-style:none;margin:10px 0 0;padding:0} .hlist li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .hlist li:last-child{border-bottom:0} .hlist b{flex:none;width:22px;text-align:center}
+  .tabs{display:inline-flex;background:#f1efea;border-radius:9px;padding:3px;margin-right:6px}
+  .tabs button{border:0;background:none;padding:4px 10px;border-radius:7px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--muted);cursor:pointer}
+  .tabs button.sel{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .badge-earn{display:inline-block;font-size:12px;font-weight:600;color:var(--amber);background:var(--amber-soft);border-radius:99px;padding:2px 9px;margin-left:6px;cursor:help}
+  .sellbtn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:4px 10px;font:600 12.5px "Segoe UI",system-ui,sans-serif;color:var(--red);cursor:pointer;margin-left:8px}
+  .sellbtn:hover{background:var(--red-soft);border-color:#f0c9c2}
+  .dl{font-size:13px;font-weight:600;color:var(--blue);text-decoration:none;margin-left:8px} .dl:hover{text-decoration:underline}
+  .k-summary .ic{background:var(--blue-soft);color:var(--blue)}
+  .lesson{border-bottom:1px solid var(--line)} .lesson summary{cursor:pointer;padding:12px 0;font-weight:650;list-style:none}
+  .lesson summary::-webkit-details-marker{display:none} .lesson summary::before{content:"▸ ";color:var(--muted)} .lesson[open] summary::before{content:"▾ "}
+  .lesson div{padding:0 0 14px;color:#3d4454;font-size:14.5px} .lesson p{margin:6px 0}
+  .weather{display:flex;gap:14px;align-items:flex-start;padding:14px 20px;margin-bottom:16px}
+  .weather .wi{font-size:30px;line-height:1}
+  .weather b{display:block;font-size:15.5px} .weather p{margin:2px 0 0;color:#3d4454;font-size:14px}
+  .weather .hol{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--blue);font-weight:600;font-size:14px}
+  .weather.falling{background:#fdf1ef} .weather.stormy{background:#fdf6ea}
+  .rc{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .rc .verdict{font-size:20px;font-weight:700;padding:10px 16px;border-radius:12px}
+  .rc .verdict.good{background:var(--green-soft);color:var(--green)} .rc .verdict.bad{background:var(--red-soft);color:var(--red)} .rc .verdict.info{background:#f1efea;color:var(--ink)}
+  .sector{display:inline-block;font-size:11.5px;font-weight:600;color:var(--muted);background:#f1efea;border-radius:99px;padding:1px 8px;margin-left:6px}
+  .note{margin-top:8px;font-size:13.5px;color:#3d4454;background:#faf8f3;border-left:3px solid #d9cfb8;padding:6px 10px;border-radius:0 8px 8px 0}
+  .notebtn{border:0;background:none;color:var(--blue);font:600 12.5px "Segoe UI",system-ui,sans-serif;cursor:pointer;padding:0;margin-left:8px}
+  textarea{width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+  .wl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:220px;overflow:auto}
+  .wl .chip{font-weight:600} .wl .chip.mine{background:var(--blue-soft);color:var(--blue)}
+  .check{margin-top:10px;font-size:13.5px} .check .bad{color:var(--red)} .check .warn{color:var(--amber)}
+  .tour .card{max-width:560px;padding:30px}
+  .tour h2{font-size:22px;margin-bottom:8px}
+  .tour p{color:#3d4454;font-size:15.5px}
+  .tour .art{background:#f8f7f4;border-radius:14px;padding:20px;margin:16px 0;display:grid;place-items:center;min-height:120px}
+  .dots{display:flex;gap:6px} .dots i{width:8px;height:8px;border-radius:50%;background:#d8d3ca} .dots i.on{background:var(--ink)}
+  .tour-foot{display:flex;align-items:center;gap:10px;margin-top:18px}
+  @media (max-width:900px){.styles{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.hero{grid-template-columns:1fr;gap:12px}.controls{justify-content:flex-start}.how-grid{grid-template-columns:1fr}}
+  /* context clues */
+  .ib{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 2px 0 6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font:600 15px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;vertical-align:middle;flex:none;opacity:.75;transition:opacity .15s,background .15s,color .15s}
+  .ib:hover,.ib:focus-visible,.ib.on{opacity:1;background:var(--blue-soft,#e8eefc);color:var(--blue,#2f5fd0);outline:none}
+  [data-tip-corner]{position:relative}
+  .field label .ib{margin-right:auto}
+  .ib.corner{position:absolute;top:10px;right:10px;margin:0}
+  .tippop{position:fixed;z-index:60;width:min(320px,calc(100vw - 24px));background:#1c2230;color:#fff;border-radius:12px;padding:14px 16px 12px;font-size:14px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .tippop b{display:block;font-size:15px;margin-bottom:4px}
+  .tippop p{margin:0 0 8px;color:#dfe3ea}
+  .tippop a{color:#9fc0ff;font-weight:600;text-decoration:none}
+  .tippop a:hover{text-decoration:underline}
+  .tippop .x{position:absolute;top:6px;right:8px;background:none;border:0;color:#9aa3b2;font-size:18px;cursor:pointer}
+  .helpwrap{position:relative}
+  .helpmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--card);border-radius:14px;box-shadow:0 10px 30px rgba(28,34,48,.18);padding:6px;width:260px}
+  .helpmenu button,.helpmenu a{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:10px;cursor:pointer;color:inherit;text-decoration:none;font:inherit}
+  .helpmenu button:hover,.helpmenu a:hover{background:#f1efea}
+  .helpmenu b{display:block;font-size:14.5px}
+  .helpmenu small{color:var(--muted);font-size:12.5px}
+  .helpmenu .hmhint{border-top:1px solid var(--line,#e7e3dc);margin-top:4px;padding:9px 12px 5px;font-size:12.5px;color:var(--muted)}
+  .tiphint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#1c2230;color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px)}
+  .tiphint button{background:#fff;color:#1c2230;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}
+  .restarting{position:fixed;inset:0;z-index:90;background:rgba(244,242,238,.92);display:grid;place-items:center;text-align:center}
+  .restarting>div{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:380px;font-size:15px;color:var(--muted)}
+  .restarting b{font-size:20px;color:var(--ink)}
+  .spin-big{width:34px;height:34px;border:3px solid #ddd8cf;border-top-color:var(--green);border-radius:50%;animation:sp .8s linear infinite}
+  .hlist li.past{color:var(--muted)}
+  .hlist li.past small{display:block;font-size:12.5px;margin-top:2px}
+  .healthpill.earlier i{box-shadow:0 0 0 3px rgba(183,121,31,.25)}
+  .updbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green-soft);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:14.5px}
+  .updbar[hidden]{display:none}
+  .updbar>span:nth-child(2){flex:1;min-width:240px}
+  .updbar .btn{padding:7px 14px;font-size:14px;text-decoration:none}
+  .updlink{color:var(--green);font-weight:600;font-size:14px}
+  .updx{background:none;border:0;font-size:20px;color:var(--muted);cursor:pointer;padding:0 4px}
+  .updic{font-size:22px}
+  /* ---------- action & animation ---------- */
+  .scan{padding:14px 16px}
+  .scan-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .scan-head h2{margin:0;font-size:15.5px;flex:1}
+  .scan-state{color:var(--muted);font-size:13px;margin-top:4px}
+  .scan-next{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .nextbar{width:56px;height:6px;border-radius:99px;background:#eeebe5;overflow:hidden}
+  .nextbar i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width 1s linear}
+  .radar{position:relative;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 5px,rgba(23,132,90,.18) 5px 6px);border:1.5px solid rgba(23,132,90,.35);overflow:hidden;flex:none}
+  .radar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(23,132,90,.55),transparent 70deg);opacity:0}
+  .scan.live .radar i{opacity:1;animation:sweep 3s linear infinite}
+  .scan.busy .radar i{opacity:1;animation:sweep .9s linear infinite}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .steps-live[hidden],.scan-foot:empty{display:none}
+  .steps-live{margin:10px 0 0}
+  .st-text{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
+  .st-text::before{content:"";width:10px;height:10px;border:2px solid #d8d2c7;border-top-color:var(--ink);border-radius:50%;animation:sp .7s linear infinite;flex:none}
+  .st-text small{color:var(--muted);font-weight:400}
+  .st-bar{height:4px;border-radius:99px;background:#eeebe5;margin-top:6px;overflow:hidden}
+  .st-bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .5s ease}
+  .chips-live{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
+  .chip-live{position:relative;font:600 10.5px/1.2 "Segoe UI",system-ui,sans-serif;padding:3px 5px;border-radius:5px;background:#f4f2ee;color:#6b6459;border:1px solid transparent;cursor:pointer;overflow:hidden;transition:background .35s,color .35s,border-color .35s,transform .2s}
+  .chip-live:hover{transform:translateY(-1px);border-color:#d8d2c7}
+  .chip-live.g-buy{background:var(--green);color:#fff;animation:glow 1.8s ease-in-out infinite}
+  .chip-live.g-own{background:var(--blue-soft,#e8eefc);color:var(--blue,#2f5fd0)}
+  .chip-live.g-wait{background:var(--amber-soft);color:var(--amber)}
+  .chip-live.g-skip{background:#f4f2ee;color:#9a9388}
+  .chips-live.halted .chip-live{opacity:.55}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(23,132,90,.45)}50%{box-shadow:0 0 0 4px rgba(23,132,90,0)}}
+  .chips-live.reveal .chip-live{animation:popin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * 28ms)}
+  .chips-live.reveal .chip-live.g-buy{animation:popin .45s cubic-bezier(.2,1.4,.4,1) both,glow 1.8s ease-in-out infinite;animation-delay:calc(var(--i) * 28ms),1s}
+  @keyframes popin{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  .chips-live.scanning .chip-live{background:#f4f2ee;color:#9a9388;animation:scanchip 1.6s ease-in-out infinite;animation-delay:calc(var(--i) * 45ms)}
+  @keyframes scanchip{0%,100%{background:#f4f2ee;color:#9a9388}12%{background:var(--ink);color:#fff;transform:scale(1.06)}25%{background:#f4f2ee;color:#9a9388}}
+  .chips-live.idle .chip-live::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-120%);animation:shimmer 7s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms)}
+  @keyframes shimmer{0%{transform:translateX(-120%)}18%,100%{transform:translateX(120%)}}
+  .scan-foot{margin-top:9px;font-size:12px;color:var(--muted);display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
+  .scan-foot b{color:var(--ink)}
+  .scan-foot .k{display:inline-flex;align-items:center;gap:5px}
+  .scan-foot .k i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .dot.busy::after{animation:pulse .8s infinite!important}
+  .btn .spin-s{display:inline-block;width:12px;height:12px;border:2px solid rgba(0,0,0,.2);border-top-color:currentColor;border-radius:50%;animation:sp .7s linear infinite;margin-right:7px;vertical-align:-1px}
+  .flash-up{animation:flashup 1.2s ease-out}
+  .flash-down{animation:flashdown 1.2s ease-out}
+  @keyframes flashup{0%{background:rgba(23,132,90,.22)}100%{background:transparent}}
+  @keyframes flashdown{0%{background:rgba(194,59,42,.2)}100%{background:transparent}}
+  .value.num{border-radius:8px;margin-left:-4px;padding-left:4px}
+  .track .now{transition:left 1.2s cubic-bezier(.3,.8,.3,1)}
+  .track .now span{transition:color .3s}
+  .track .now.tick-up span{color:var(--green)} .track .now.tick-down span{color:var(--red)}
+  .track .now.tick-up,.track .now.tick-down{animation:ping .9s ease-out}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(28,34,48,.35)}100%{box-shadow:0 0 0 10px rgba(28,34,48,0)}}
+  .feed li.new{animation:slidein .6s cubic-bezier(.2,.9,.3,1) both}
+  .feed li.new .ic{animation:popin .5s .2s both}
+  @keyframes slidein{0%{opacity:0;transform:translateX(24px);background:#fffbe6}60%{background:#fffbe6}100%{opacity:1;transform:none;background:transparent}}
+  .celebrate{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:70;background:var(--card);border-radius:16px;padding:16px 22px 16px 18px;box-shadow:0 16px 40px rgba(28,34,48,.22);display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);animation:dropin .55s cubic-bezier(.2,1.3,.4,1) both}
+  .celebrate.out{animation:dropout .4s ease-in both}
+  .celebrate .big{font-size:34px;line-height:1;animation:bounce 1s .3s ease-in-out 2}
+  .celebrate b{display:block;font-size:16.5px} .celebrate span{color:var(--muted);font-size:14px}
+  @keyframes dropin{0%{transform:translate(-50%,-40px);opacity:0}100%{transform:translate(-50%,0);opacity:1}}
+  @keyframes dropout{to{transform:translate(-50%,-30px);opacity:0}}
+  @keyframes bounce{0%,100%{transform:none}40%{transform:translateY(-8px) rotate(-8deg)}70%{transform:translateY(0) rotate(6deg)}}
+  .confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:69;border-radius:2px;pointer-events:none;animation:fall var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+  @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+  @media (prefers-reduced-motion:reduce){
+    .radar i,.chip-live,.chip-live::after,.feed li.new,.feed li.new .ic,.celebrate,.celebrate .big,.track .now,.flash-up,.flash-down,.dot.busy::after{animation:none!important;transition:none!important}
+    .confetti{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true" style="flex:none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg>
+    </div>
+    <div class="brand">__APP_NAME__</div>
+    <span class="badge" data-tip="practice" title="This uses Alpaca's paper account: practice money, not real money.">Practice money</span>
+    <div class="spacer"></div>
+    <button class="healthpill" id="healthPill" hidden title="Is everything OK? Click for details"><i></i><span>All good</span></button>
+    <span class="modepill" id="modePill" hidden></span>
+    <button class="iconbtn" id="openLearn" title="Short lessons about stocks and this bot">📘 Learn</button>
+    <div class="helpwrap"><button class="iconbtn" id="helpBtn" aria-haspopup="true" aria-expanded="false" title="Tour, help guide and lessons">? Help</button>
+      <div class="helpmenu" id="helpMenu" hidden>
+        <button id="hmTour"><b>🧭 Quick tour</b><small>A 1-minute introduction</small></button>
+        <a href="/help" target="_blank" rel="noopener"><b>📖 Help guide</b><small>Everything explained, with search</small></a>
+        <button id="hmLearn"><b>📘 Lessons</b><small>Short lessons about stocks</small></button>
+        <div class="hmhint">Tip: click any <span class="ib" style="pointer-events:none">ⓘ</span> on the page to learn what it does.</div>
+      </div></div>
+    <button class="iconbtn" id="restartBtn" title="Close and reopen Auto Stock Bot (for example after an update)">↻ Restart</button>
+    <button class="iconbtn" id="openSettings">⚙ Settings</button>
+  </header>
+
+  <div class="updbar" id="updBar" hidden></div>
+  <div id="alerts"></div>
+
+  <section class="card hero">
+    <div class="status">
+      <div class="dot" id="dot"></div>
+      <div>
+        <h1 id="statusTitle">Loading…</h1>
+        <p id="statusSub"></p>
+      </div>
+    </div>
+    <button class="switchwrap" id="modeSwitch" role="switch" aria-checked="false" title="Click to turn practice trading on or off">
+      <span class="switch"></span>
+      <span><b>Place practice trades</b><small id="modeState">Off: watch only, no orders</small></span>
+    </button>
+    <button class="ib" data-tipkey="mode" aria-label="What does this switch do?">ⓘ</button>
+    <div class="controls" data-tip="controls">
+      <button class="btn ghost" id="checkBtn" title="Run a check right away">Check now</button>
+      <button class="btn go" id="toggleBtn">Start</button>
+    </div>
+  </section>
+
+  <section class="card weather" id="weather" data-tip-corner="weather" hidden></section>
+
+  <section class="grid stats">
+    <div class="card stat"><div class="label" data-tip="equity">Account value</div><div class="value num" id="sEquity">–</div><div class="sub num" id="sEquitySub">&nbsp;</div></div>
+    <div class="card stat"><div class="label" data-tip="today">Today</div><div class="value num" id="sToday">–</div><div class="sub num" id="sTodaySub">&nbsp;</div></div>
+    <div class="card stat"><div class="label" data-tip="cash"><span class="tip" title="Money that isn't in any stock right now. Buy orders that are still waiting will use some of it.">Cash</span></div><div class="value num" id="sCash">–</div><div class="sub" id="sCashSub">&nbsp;</div></div>
+    <div class="card stat"><div class="label" data-tip="risk"><span class="tip" title="If every safety stop were hit at once, this is roughly how much the account would lose. The bot keeps it under your cap.">Money at risk</span></div><div class="value num" id="sRisk">–</div><div class="meter"><i id="sRiskBar" style="width:0"></i></div><div class="sub" id="sRiskSub">&nbsp;</div></div>
+  </section>
+
+  <section class="card perf" id="summary" hidden>
+    <div class="perf-head">
+      <span class="perf-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span>
+      <h2 data-tip="summary">How you're doing</h2>
+      <span class="perf-since" id="perfSince"></span>
+      <span class="tabs" id="sumTabs"></span>
+    </div>
+    <div class="perf-tiles" id="sumTiles"></div>
+  </section>
+
+  <div class="grid main">
+    <div class="grid">
+      <section class="card chart">
+        <h2 data-tip="chart">Account value <small>since the account started</small></h2>
+        <div id="chart"></div>
+      </section>
+      <section class="card" id="reportCard" hidden>
+        <h2 data-tip="reportcard">Report card <small>how the bot is really doing, compared with its test and with the S&P 500</small></h2>
+        <div id="report"></div>
+      </section>
+      <section class="card" id="styleCard">
+        <h2 data-tip="styles">Trading style <small>how the bot picks stocks. Click one to read about it</small></h2>
+        <div class="styles" id="styles"></div>
+        <div id="styleDetail"></div>
+      </section>
+      <section class="card">
+        <h2 data-tip="owned" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">What you own <small style="flex:1">each bar runs from the safety stop to the profit target</small>
+          <button class="sellbtn" id="sellAllBtn" hidden title="Cancel all orders and sell every stock">Sell everything</button></h2>
+        <div id="positions"></div>
+      </section>
+      <section class="card" id="waitingCard" hidden>
+        <h2 data-tip="waiting">Buy orders waiting to fill</h2>
+        <div id="waiting"></div>
+      </section>
+      <section class="card">
+        <h2 data-tip="finished">Finished trades <small>stocks the bot bought and then sold, in the last 90 days</small><a class="dl" href="/api/export/finished.csv" download>⬇ Download for Excel</a></h2>
+        <div id="finished"></div>
+      </section>
+      <details class="card">
+        <summary data-tip="orders" style="cursor:pointer;font-weight:650">Orders the bot placed <small style="font-weight:400;color:var(--muted)">click to show</small><a class="dl" href="/api/export/orders.csv" download>⬇ Download for Excel</a></summary>
+        <div id="trades" style="margin-top:12px"></div>
+      </details>
+    </div>
+    <div class="grid">
+    <section class="card scan" id="scanCard" hidden>
+      <div class="scan-head">
+        <span class="radar" id="radar" aria-hidden="true"><i></i></span>
+        <h2 data-tip="scan">Live scan</h2>
+        <span class="scan-next" id="scanNext"><span id="scanNextText"></span><span class="nextbar"><i id="nextBar"></i></span></span>
+      </div>
+      <div class="scan-state" id="scanState"></div>
+      <div class="steps-live" id="scanSteps" hidden><div class="st-text" id="stepText"></div><div class="st-bar"><i id="stepBar"></i></div></div>
+      <div class="chips-live" id="scanChips"></div>
+      <div class="scan-foot" id="scanFoot"></div>
+    </section>
+    <section class="card">
+      <h2 data-tip="activity">What the bot is doing</h2>
+      <ul class="feed" id="feed"></ul>
+    </section>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- settings drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Settings">
+  <h3 data-tip="settings">Settings</h3>
+  <p style="color:var(--muted);margin:0">The bot keeps these limits no matter what.</p>
+  <div class="field">
+    <label data-tip="s_risk">Risk per trade <output id="oRisk"></output></label>
+    <p>The most one trade can lose if its stop is hit, as a share of the account. Smaller is safer.</p>
+    <input type="range" id="fRisk" step="0.25">
+  </div>
+  <div class="field">
+    <label data-tip="s_pos">Most stocks owned at once <output id="oPos"></output></label>
+    <p>Includes buy orders that are still waiting to fill.</p>
+    <input type="range" id="fPos" step="1">
+  </div>
+  <div class="field">
+    <label data-tip="s_day">Most new buys per day <output id="oDay"></output></label>
+    <input type="range" id="fDay" step="1">
+  </div>
+  <div class="field">
+    <label data-tip="s_check">How often to check the market</label>
+    <p>Your safety stops are watched by Alpaca every second either way. This only sets how often the bot looks for new buys.</p>
+    <div class="seg" id="fCheck" role="radiogroup">
+      <button data-v="15" role="radio">Every 15 min</button><button data-v="30" role="radio">Every 30 min</button><button data-v="60" role="radio">Every hour</button>
+    </div>
+  </div>
+  <div class="field">
+    <label data-tip="s_sec">Most stocks from one industry <output id="oSec"></output></label>
+    <p>Stocks in the same industry (say, two drug makers) tend to fall together. This spreads the risk.</p>
+    <input type="range" id="fSec" step="1">
+  </div>
+  <div class="field">
+    <label data-tip="s_loss">Stop buying after a bad day <output id="oLoss"></output></label>
+    <p>If the account is down this much today, the bot makes no new buys until tomorrow.</p>
+    <input type="range" id="fLoss" step="0.5">
+  </div>
+  <div class="field">
+    <label data-tip="s_skip">Skip these stocks (earnings coming up)</label>
+    <p>Companies report earnings every 3 months, and the price can jump through the safety stop. Add a ticker a few days before its report. Dates: <a href="https://www.nasdaq.com/market-activity/earnings" target="_blank" rel="noopener">nasdaq.com earnings calendar</a>.</p>
+    <input type="text" id="fBlack" placeholder="Type a ticker, e.g. NVDA, and press Enter">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div style="display:flex;gap:10px">
+    <button class="btn go" id="saveSettings">Save limits</button>
+    <button class="btn ghost" id="closeSettings">Close</button>
+  </div>
+
+  <h3 class="section-title" data-tip="s_computer">Computer &amp; alerts</h3>
+  <p style="color:var(--muted);margin:0 0 6px;font-size:13px">These change right away.</p>
+  <div class="toggle-row"><div><b>Pop-up alerts</b><small>A Windows notification when the bot buys or sells, or a stock needs a safety stop. Keep this page open; it can be minimized.</small></div>
+    <button class="switchwrap" id="tAlerts" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Keep the computer awake</b><small>While the bot is running, Windows won't go to sleep, so the bot keeps checking. The screen can still turn off.</small><small id="awakeNote" style="display:block"></small></div>
+    <button class="switchwrap" id="tAwake" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Start when I turn on the computer</b><small>Opens quietly in the background when you sign in to Windows, and keeps going if it was running before.</small></div>
+    <button class="switchwrap" id="tStartup" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <h3 class="section-title" data-tip="s_watch">Stocks the bot looks at</h3>
+  <p style="color:var(--muted);margin:0;font-size:13px" id="wlNote"></p>
+  <div class="wl" id="wl"></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <input type="text" id="wlAdd" placeholder="Add a ticker, e.g. NKE" style="flex:1">
+    <button class="btn ghost" id="wlCheck" style="padding:8px 14px;font-size:14px">Check</button>
+  </div>
+  <div class="check" id="wlResult"></div>
+  <button class="notebtn" id="wlReset" style="margin:10px 0 0">Reset to the original list</button>
+
+  <h3 class="section-title" data-tip="s_extra">Extra safety</h3>
+  <div class="toggle-row"><div><b>Skip stocks with earnings coming up</b><small>Companies report earnings every 3 months, and the price can jump straight past the safety stop. The bot checks Nasdaq's earnings calendar and won't buy a stock within 5 days of its report.</small><small id="earnNote" style="display:block"></small></div>
+    <button class="switchwrap" id="tEarn" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Lock in gains</b><small>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid, so a winner can't turn into a loser. The stop only ever moves up.</small></div>
+    <button class="switchwrap" id="tLock" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Tell me when a new version is out</b><small>Twice a day the app looks at its GitHub page for a newer version and shows a note at the top. It never downloads or installs anything by itself.</small></div>
+    <button class="switchwrap" id="tUpd" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+  <h3 class="section-title">Shortcut</h3>
+  <div class="toggle-row" style="border-bottom:0"><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
+    <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
+
+  <h3 class="section-title" data-tip="s_quit">Shut down</h3>
+  <div class="toggle-row" style="border-bottom:0"><div><b>Shut down Auto Stock Bot</b><small>Auto Stock Bot runs quietly in the background, even after you close this page. This turns it off completely. Your safety stops and targets stay in place at Alpaca. Open it again with the desktop icon.</small></div>
+    <button class="btn ghost" id="quitBtn" style="padding:8px 14px;font-size:14px">Shut down</button></div>
+
+  <h3 class="section-title" data-tip="s_reset">Start over</h3>
+  <div class="toggle-row" style="border-bottom:0"><div><b>Reset the practice account</b><small>Wipe the slate clean: new practice money, no stocks, no history. Handy after experimenting.</small></div>
+    <button class="btn stop" id="resetBtn" style="padding:8px 14px;font-size:14px">Reset…</button></div>
+  <p style="color:var(--muted);font-size:12px;margin-top:24px" id="versionNote"></p>
+</aside>
+
+<!-- health details -->
+<div class="modal" id="healthModal">
+  <div class="card">
+    <h2 style="font-size:20px" data-tip="health">Is everything OK?</h2>
+    <ul class="hlist" id="healthList"></ul>
+    <div id="healthEarlier" hidden>
+      <h3 style="font-size:15px;margin:18px 0 4px">Earlier (last 24 hours)</h3>
+      <p style="margin:0 0 6px;color:var(--muted);font-size:13.5px">These came up and have since cleared up. Nothing to do.</p>
+      <ul class="hlist" id="healthEarlierList"></ul>
+    </div>
+    <div style="margin-top:16px"><button class="btn ghost" id="healthClose">Close</button></div>
+  </div>
+</div>
+
+<!-- note editor -->
+<div class="modal" id="noteModal">
+  <div class="card">
+    <h2 style="font-size:20px" id="noteTitle">Note</h2>
+    <p style="color:var(--muted);margin:0 0 10px;font-size:14px">Write down what you noticed: why it moved, what you learned, what you'd do differently. Only you see this.</p>
+    <textarea id="noteText" maxlength="1000"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn go" id="noteSave">Save note</button>
+      <button class="btn ghost" id="noteCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- confirm dialog for selling -->
+<div class="modal" id="confirmModal">
+  <div class="card">
+    <h2 style="font-size:20px" id="cfTitle"></h2>
+    <div id="cfBody"></div>
+    <div class="err-text" id="cfErr"></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn stop" id="cfGo"></button>
+      <button class="btn ghost" id="cfCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- learn -->
+<aside class="drawer wide" id="learn" aria-label="Learn">
+  <button class="xbtn" id="learnClose" aria-label="Close">×</button>
+  <h3 style="margin:4px 0 2px;font-size:22px">📘 Learn</h3>
+  <p style="color:var(--muted);margin:0 0 10px">Short, plain-English lessons. Click a title to open it.</p>
+  <div id="lessons"></div>
+</aside>
+
+<!-- reset wizard -->
+<div class="modal" id="resetModal">
+  <div class="card">
+    <div id="resetBody"></div>
+    <div class="err-text" id="resetErr"></div>
+    <div class="tour-foot">
+      <div class="dots" id="resetDots"></div><div style="flex:1"></div>
+      <button class="btn ghost" id="resetCancel">Cancel</button>
+      <button class="btn go" id="resetNext">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- stock details -->
+<aside class="drawer wide" id="stock" aria-label="Stock details">
+  <button class="xbtn" id="stockClose" aria-label="Close">×</button>
+  <div id="stockBody"></div>
+</aside>
+
+<!-- tour -->
+<div class="modal tour" id="tour">
+  <div class="card">
+    <div id="tourBody"></div>
+    <div class="tour-foot">
+      <div class="dots" id="tourDots"></div>
+      <div style="flex:1"></div>
+      <button class="btn ghost" id="tourSkip">Skip</button>
+      <button class="btn ghost" id="tourBack">Back</button>
+      <button class="btn go" id="tourNext">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- fix-stop modal -->
+<div class="modal" id="fixModal">
+  <div class="card">
+    <h2 style="font-size:20px" data-tip="fixstop" id="fixTitle">Add a safety stop</h2>
+    <div id="fixBody">Working out a safe level…</div>
+    <div class="err-text" id="fixErr"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn go" id="fixGo" disabled>Add protection</button>
+      <button class="btn ghost" id="fixCancel">Not now</button>
+    </div>
+  </div>
+</div>
+
+<!-- connect modal -->
+<div class="modal" id="connect">
+  <div class="card">
+    <h2 style="font-size:20px">Connect your Alpaca practice account</h2>
+    <ol>
+      <li>Go to <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a> and sign in.</li>
+      <li>Check that the top left says <b>Paper</b> (practice money).</li>
+      <li>On the Home page, find <b>API Keys</b> on the right and click <b>Generate New Keys</b>.</li>
+      <li>Paste both keys below. They're saved only on this computer.</li>
+    </ol>
+    <div class="field" style="margin:14px 0"><label>API Key ID</label><input type="text" id="kKey" placeholder="PK…" autocomplete="off"></div>
+    <div class="field" style="margin:14px 0"><label>Secret Key</label><input type="password" id="kSecret" autocomplete="off"></div>
+    <div class="err-text" id="kErr"></div>
+    <button class="btn go" id="kSave">Connect</button>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const money = (v, d=0) => v == null ? "–" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const signed = (v, d=0) => (v >= 0 ? "+" : "-") + money(Math.abs(v), d);
+const pct = (v, d=1) => (v >= 0 ? "+" : "") + v.toFixed(d) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const timeOf = iso => new Date(iso).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+function ago(iso){
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s/60) + " min ago";
+  const d = new Date(iso);
+  return (s < 86400 ? "" : d.toLocaleDateString([], {month:"short", day:"numeric"}) + ", ") + timeOf(iso);
+}
+function until(iso){
+  const s = (new Date(iso) - Date.now()) / 1000;
+  if (s <= 30) return "any moment";
+  if (s < 3600) return "in " + Math.ceil(s/60) + " min";
+  const d = new Date(iso);
+  return d.toLocaleDateString([], {weekday:"short"}) + " " + timeOf(iso);
+}
+
+async function post(path, body={}){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json","X-Token":TOKEN}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong");
+  refresh(); return j;
+}
+
+let S = null, draftBlack = [];
+const tk = sym => `<a class="tk" data-sym="${esc(sym)}" title="About ${esc(sym)}">${esc(sym)}</a>`;
+const linkSym = (text, sym) => sym ? esc(text).replace(new RegExp("\\b" + sym.replace(".", "\\.") + "\\b"), tk(sym)) : esc(text);
+document.addEventListener("click", e => { const a = e.target.closest("[data-sym]"); if (a) { e.preventDefault(); openStock(a.dataset.sym); } });
+
+async function refresh(){
+  try {
+    const r = await fetch("/api/state", {cache:"no-store"});
+    S = await r.json();
+    render();
+  } catch (e) {
+    if (!quitting) $("alerts").innerHTML = `<div class="alert err">Can't reach Auto Stock Bot. It may have been shut down or the computer restarted. Double-click the Auto Stock Bot icon on your desktop to start it.</div>`;
+  }
+}
+
+function render(){
+  const a = S.account, st = S.settings;
+  $("connect").classList.toggle("open", !S.connected);
+  let alerts = "";
+  if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to Alpaca.</div>`;
+  if (S.error) alerts += `<div class="alert err">${esc(S.error)}</div>`;
+  if (S.other_bot) alerts += `<div class="alarm"><div><b>⚠ Another bot is already running</b><span>The old text-window bot (atr_bot folder) seems to be open. Only one bot may trade at a time, so Auto Stock Bot is waiting. Close the other window, then press Start.</span></div></div>`;
+  for (const sym of (S.risk ? S.risk.unprotected : [])) alerts += `<div class="alarm"><div><b>⚠ ${esc(sym)} isn't protected</b>
+    <span>It has no safety stop, so nothing would sell it automatically if the price kept falling.</span></div>
+    <button class="btn fix" data-fix="${esc(sym)}">Add safety stop</button></div>`;
+  $("alerts").innerHTML = alerts;
+  document.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => openFix(b.dataset.fix));
+
+  // status
+  const watch = st.watch_only, open = S.clock && S.clock.is_open;
+  const dot = $("dot"); dot.className = "dot" + (S.running || S.checking ? (watch ? " on watch" : " on") : "") + (S.checking ? " busy" : "");
+  if (S.running) {
+    $("statusTitle").textContent = watch ? "Running: watching only (no orders)" : "Running: placing practice trades";
+    let sub = S.checking ? "Checking the market now…" : (S.next_check ? `Next check ${until(S.next_check)}` : "Starting…");
+    if (S.clock && !open) sub = "Market is closed. " + sub;
+    $("statusSub").textContent = sub;
+  } else {
+    $("statusTitle").textContent = "Stopped";
+    $("statusSub").textContent = S.checking ? "Checking the market now…" : "Press Start to let the bot watch the market.";
+  }
+  const tb = $("toggleBtn");
+  tb.textContent = S.running ? "Stop" : "Start"; tb.className = "btn " + (S.running ? "stop" : "go");
+  tb.disabled = !S.connected;
+  $("checkBtn").disabled = !S.connected || S.checking;
+  const cbHtml = S.checking ? `<span class="spin-s"></span>Checking…` : "Check now";
+  if ($("checkBtn").innerHTML !== cbHtml) $("checkBtn").innerHTML = cbHtml;
+  $("modeSwitch").setAttribute("aria-checked", !watch);
+  $("modeSwitch").disabled = !S.connected;
+  $("modeState").textContent = watch ? "Off: watch only, no orders" : `On: up to ${st.risk_per_trade_pct}% risk per trade`;
+  const mp = $("modePill"); mp.hidden = !S.connected;
+  mp.className = "modepill " + (watch ? "watch" : "trade");
+  mp.textContent = watch ? "👀 Watch only: no orders" : "✅ Placing practice trades";
+
+  // stats
+  if (a) {
+    const day = a.equity - a.last_equity, dayPct = a.last_equity ? day / a.last_equity * 100 : 0;
+    animNum("sEquity", a.equity, money);
+    $("sEquitySub").textContent = "Cash + the stocks you own";
+    animNum("sToday", day, signed); $("sToday").className = "value num " + (day >= 0 ? "up" : "down");
+    $("sTodaySub").textContent = pct(dayPct, 2) + " since yesterday's close";
+    // cash = account value minus the stocks (used if Alpaca's cash figure isn't available)
+    const stocks = S.positions.reduce((t, p) => t + p.market_value, 0);
+    const cash = (a.cash != null) ? a.cash : a.equity - stocks, cashPct = a.equity ? cash / a.equity * 100 : 0, n = S.positions.length;
+    animNum("sCash", cash, money);
+    $("sCash").className = "value num" + (cash < 0 ? " down" : "");
+    $("sCashSub").textContent = `${cashPct.toFixed(0)}% of the account · ${Math.max(0, 100 - cashPct).toFixed(0)}% in ${n} stock${n===1?"":"s"}`;
+    animNum("sRisk", S.risk.dollars, money);
+    const used = Math.min(100, S.risk.pct / S.risk.cap_pct * 100);
+    $("sRiskBar").style.width = used + "%";
+    $("sRiskBar").style.background = used > 85 ? "var(--amber)" : "var(--green)";
+    $("sRiskSub").textContent = `${S.risk.pct.toFixed(2)}% of the account (limit ${S.risk.cap_pct}%)`;
+  }
+  renderScan();
+  renderSummary(S.periods);
+  renderHealth(S.health);
+  renderWeather(S.weather, S.market_events);
+  renderReport(S.report);
+  $("sellAllBtn").hidden = !(S.positions && S.positions.length);
+  $("versionNote").textContent = `Auto Stock Bot ${S.version || ""}. Practice money only (Alpaca paper trading).`;
+  renderUpdate(S.update);
+  renderFinished(S.finished || [], S.score);
+  renderAlerts(S.events || [], S.boot);
+  if (!S.settings.tour_done && !tourShown) { tourShown = true; openTour(); }
+  renderChart(S.history || []);
+  animatePositions(() => renderPositions(S.positions || []));
+  renderWaiting(S.waiting || []);
+  renderTrades(S.trades || []);
+  renderFeed(S.activity || []);
+  renderComputer();
+  renderStyles();
+}
+
+function renderChart(hist){
+  const el = $("chart");
+  const h = hist.slice();
+  // add today's live value (Alpaca's daily history only fills in after the close)
+  if (S.account && h.length) {
+    const last = new Date(h[h.length-1].t * 1000).toDateString(), today = new Date().toDateString();
+    if (last !== today) h.push({t: Math.floor(Date.now() / 1000), equity: S.account.equity});
+    else h[h.length-1] = {t: h[h.length-1].t, equity: S.account.equity};
+  }
+  if (h.length < 2) { el.innerHTML = `<div class="empty">The chart fills in as the account builds history.</div>`; return; }
+  const ys = h.map(p => p.equity), start = ys[0], now = ys[ys.length-1];
+  // what the same starting money would be worth in the S&P 500 (SPY)
+  const nyDate = t => new Date(t * 1000).toLocaleDateString("en-CA", {timeZone: "America/New_York"});
+  let spyLine = null;
+  if (S.spy && S.spy.closes && Object.keys(S.spy.closes).length) {
+    const days = Object.keys(S.spy.closes).sort();
+    const closeOn = d => { let c = null; for (const k of days) { if (k <= d) c = S.spy.closes[k]; else break; } return c ?? S.spy.closes[days[0]]; };
+    const base = closeOn(nyDate(h[0].t));
+    spyLine = h.map((p, i) => {
+      const c = (i === h.length - 1 && S.spy.now) ? S.spy.now : closeOn(nyDate(p.t));
+      return start * c / base;
+    });
+  }
+  // honest scale: the visible range is at least 6% of the account, so small moves look small
+  const all = ys.concat(spyLine || []);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const minSpan = hi * 0.06;
+  if (hi - lo < minSpan) { const mid = (hi + lo) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
+  // round the scale to even amounts ($1,000, $2,500, $5,000 steps and so on)
+  const raw = (hi - lo) / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= raw);
+  lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step;
+  const W = 720, H = 210, L = 74, R = 10, T = 10, B = 26;
+  const x = i => L + i * (W - L - R) / (h.length - 1), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const line = h.map((p,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.equity).toFixed(1)).join(" ");
+  const up = now >= start, col = up ? "#17845a" : "#c23b2a";
+  const ticks = []; for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+  const fmtD = t => new Date(t*1000).toLocaleDateString([], {month:"short", day:"numeric"});
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Account value chart">
+    ${ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#eeebe5"/>
+      <text x="${L-8}" y="${y(v)+4}" font-size="11.5" fill="#8a8378" text-anchor="end">${money(v)}</text>`).join("")}
+    <path d="${line} L ${x(h.length-1)} ${H-B} L ${x(0)} ${H-B} Z" fill="${col}" fill-opacity=".08"/>
+    ${spyLine ? `<path d="${spyLine.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ")}" fill="none" stroke="#2f5fd0" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" opacity=".8"/>` : ""}
+    <path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${x(h.length-1)}" cy="${y(now)}" r="4" fill="${col}"/>
+    <text x="${L}" y="${H-6}" font-size="11.5" fill="#8a8378">${fmtD(h[0].t)}</text>
+    <text x="${W-R}" y="${H-6}" font-size="11.5" fill="#8a8378" text-anchor="end">Today</text>
+  </svg>
+  <div class="ends num" style="margin-top:6px"><span></span>
+    <span>Now <b>${money(now)}</b> <span class="${up?"up":"down"}">(${signed(now - start)}, ${pct((now/start-1)*100, 2)})</span></span></div>
+  ${spyLine ? (() => { const sv = spyLine[spyLine.length-1], diff = now - sv;
+    return `<div class="legend"><span><i style="border-color:${col}"></i>Your account</span>
+      <span><i class="dash" style="border-color:#2f5fd0"></i>If the money had gone into the S&P 500 instead: <b class="num" style="color:var(--ink)">${money(sv)}</b> (${pct((sv/start-1)*100, 2)})</span></div>
+      <p style="margin:8px 0 0;font-size:13.5px;color:#3d4454">${Math.abs(diff) < start * 0.001 ? "So far you're about even with simply buying the S&P 500."
+        : diff > 0 ? `So far you're <b class="up">${money(diff)} ahead</b> of simply buying the S&P 500.`
+        : `So far you're <b class="down">${money(-diff)} behind</b> simply buying the S&P 500. That's common over short periods; check again after a few months.`}</p>`; })() : ""}`;
+}
+
+function renderPositions(ps){
+  const el = $("positions");
+  if (!ps.length) { el.innerHTML = `<div class="empty">You don't own any stocks right now. When the bot buys one, it shows up here.</div>`; return; }
+  setTimeout(() => { bindNotes(el); el.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => openFix(b.dataset.fix));
+                     el.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => openSell(b.dataset.sell)); });
+  el.innerHTML = ps.map(p => {
+    const up = p.unrealized_pl >= 0;
+    let track = "";
+    if (p.selling) {
+      track = `<div class="alert info" style="margin:12px 0 0">Selling… You asked to sell this stock. It sells at the market price${S.clock && S.clock.is_open ? "" : " when the market opens"}.</div>`;
+    } else if (p.stop && p.target && p.target > p.stop) {
+      const f = v => Math.max(0, Math.min(100, (v - p.stop) / (p.target - p.stop) * 100));
+      track = `<div class="track"><div class="entry" style="left:${f(p.avg_entry)}%" title="Bought at ${money(p.avg_entry,2)}"></div>
+        <div class="now" data-price="${p.price}" style="left:${f(p.price)}%"><span class="num">${money(p.price,2)}</span></div></div>
+        <div class="ends num"><span>Safety stop <b>${money(p.stop,2)}</b> (${pct((p.stop/p.price-1)*100)})</span><span>Target <b>${money(p.target,2)}</b> (${pct((p.target/p.price-1)*100)})</span></div>`;
+    } else {
+      track = `<div class="alarm" style="margin:12px 0 0"><div><b>No safety stop</b><span>Nothing would sell it automatically if the price kept falling.</span></div>
+        <button class="btn fix" data-fix="${esc(p.symbol)}">Add safety stop</button></div>`;
+    }
+    const note = (S.notes || {})["open:" + p.symbol];
+    track += `<div>${note ? `<div class="note">📝 ${esc(note)}</div>` : ""}<button class="notebtn" data-note="open:${esc(p.symbol)}" data-label="${esc(p.symbol)}">${note ? "✎ Edit note" : "✎ Add a note"}</button></div>`;
+    return `<div class="pos" data-p="${esc(p.symbol)}"><div class="pos-top"><div><span class="ticker">${tk(p.symbol)}</span>
+      <span class="meta num"> · ${p.qty} shares, bought at ${money(p.avg_entry,2)}</span>${(S.sectors||{})[p.symbol] ? `<span class="sector">${esc(S.sectors[p.symbol])}</span>` : ""}${earnBadge(p.symbol)}${p.selling ? "" : `<button class="sellbtn" data-sell="${esc(p.symbol)}">Sell now</button>`}</div>
+      <div class="num ${up?"up":"down"}" style="font-weight:700">${signed(p.unrealized_pl)} <span style="font-weight:500">(${pct(p.pl_pct)})</span></div></div>${track}</div>`;
+  }).join("");
+}
+
+function renderWaiting(ws){
+  $("waitingCard").hidden = !ws.length;
+  $("waiting").innerHTML = `<table><tr><th>Stock</th><th>Shares</th><th>Buy at</th><th>Stop</th><th>Target</th><th>Placed</th></tr>` +
+    ws.map(w => `<tr><td>${tk(w.symbol)}</td><td class="num">${w.qty}</td><td class="num">${money(w.limit,2)}</td>
+      <td class="num">${money(w.stop,2)}</td><td class="num">${money(w.target,2)}</td><td>${w.submitted ? ago(w.submitted) : ""}</td></tr>`).join("") + `</table>`;
+}
+
+function renderTrades(ts){
+  const el = $("trades");
+  if (!ts.length) { el.innerHTML = `<div class="empty">No orders yet. Every order the bot places is listed here, with the reason.</div>`; return; }
+  el.innerHTML = `<table><tr><th>When</th><th></th><th>Stock</th><th>Shares</th><th>Price</th><th>Stop / Target</th><th>Risk</th></tr>` +
+    ts.slice(0, 25).map(t => {
+      const buy = t.action.startsWith("BUY");
+      return `<tr title="${esc(t.reason)}"><td>${esc(t.time_central)}</td><td><span class="pill ${buy?"buy":"cancel"}">${buy?"Buy":"Cancelled"}</span></td>
+      <td>${tk(t.symbol)}</td><td class="num">${esc(t.shares)}</td><td class="num">${t.entry_limit ? money(+t.entry_limit,2) : ""}</td>
+      <td class="num">${t.stop ? money(+t.stop,2) + " / " + money(+t.target,2) : ""}</td><td class="num">${t.dollars_at_risk ? money(+t.dollars_at_risk) + " (" + t.risk_pct_of_account + "%)" : ""}</td></tr>`;
+    }).join("") + `</table><p style="color:var(--muted);font-size:13px;margin:10px 0 0">Hover over a row to see why. The full list is in trade_log.csv. Sales are under Finished trades.</p>`;
+}
+
+const ICONS = {buy:"↗", idle:"·", warn:"!", cancel:"↺", error:"✕", stop:"■", start:"▶", settings:"⚙", "sell-win":"$", "sell-loss":"↘", summary:"≡", lock:"🔒"};
+function renderFeed(items){
+  $("feed").innerHTML = items.length ? items.map(i => `<li class="k-${i.kind}" data-k="${esc(i.time + "|" + i.title)}"><div class="ic">${ICONS[i.kind]||"·"}</div>
+    <div><div class="t">${linkSym(i.title, i.symbol)}</div>${i.detail ? `<div class="d">${esc(i.detail)}</div>` : ""}<div class="when">${i.count > 1 ? `Same result ${i.count} checks in a row · last checked ${ago(i.time)}` : ago(i.time)}</div></div></li>`).join("")
+    : `<li><div></div><div class="d">Nothing yet. Press Start, or Check now, and the bot reports here in plain English.</div></li>`;
+  markNewFeed(items);
+}
+
+let sumTab = "today";
+const PERIODS = [["today", "Today", "today"], ["week", "This week", "this week"], ["month", "This month", "this month"], ["year", "This year", "this year"]];
+function renderSummary(per){
+  const el = $("summary");
+  if (!per) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!per[sumTab]) sumTab = "today";
+  const sm = per[sumTab];
+  $("sumTabs").innerHTML = PERIODS.map(([k, label]) => `<button data-t="${k}" class="${sumTab===k?"sel":""}">${label}</button>`).join("");
+  $("sumTabs").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sumTab = b.dataset.t; try { localStorage.setItem("asb_sumtab", sumTab); } catch (e) {} renderSummary(S.periods); });
+  $("perfSince").textContent = sm.started ? "Since the account started " + new Date(sm.started + "T12:00").toLocaleDateString([], {month: "short", day: "numeric"}) : "";
+  const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+  const tile = (label, value, sub, c = "", title = "") => `<div class="ptile"${title ? ` title="${esc(title)}"` : ""}><div class="pl">${label}</div><div class="pv ${c}">${value}</div><div class="ps">${sub}</div></div>`;
+  let spyV = "–", spySub = "not available yet";
+  if (sm.spy_pct != null) {
+    const gap = sm.change_pct - sm.spy_pct;
+    spyV = pct(sm.spy_pct, 2);
+    spySub = Math.abs(gap) < 0.05 ? "about the same as you" : `you're ${Math.abs(gap).toFixed(2)}% ${gap > 0 ? "ahead" : "behind"}`;
+  }
+  const nb = sm.bought.length;
+  const boughtSub = !nb ? "nothing bought" : nb <= 3 ? sm.bought.map(tk).join(", ") : sm.bought.slice(0, 2).map(tk).join(", ") + ` +${nb - 2} more`;
+  const ns = sm.sold.length, won = sm.sold.filter(x => x.pl > 0).length;
+  el.querySelector("#sumTiles").innerHTML =
+    tile("Your account", signed(sm.change), pct(sm.change_pct, 2), cls(sm.change)) +
+    tile("S&amp;P 500, same time", spyV, spySub, "", "What simply buying the S&P 500 would have done over the same time") +
+    tile("Bought", String(nb), boughtSub, "", sm.bought.join(", ")) +
+    tile("Sold", ns ? signed(sm.realized) : "0", ns ? `${won} won, ${ns - won} lost` : "nothing sold", ns ? cls(sm.realized) : "",
+         sm.sold.map(x => `${x.symbol} ${signed(x.pl)}`).join(", "));
+}
+try { const t = localStorage.getItem("asb_sumtab"); if (t) sumTab = t; } catch (e) {}
+
+function renderHealth(h){
+  const pill = $("healthPill");
+  if (!h || !S.connected) { pill.hidden = true; return; }
+  pill.hidden = false;
+  const n = h.items.filter(i => i.level === "bad" || i.level === "warn").length;
+  pill.className = "healthpill " + h.level;
+  const earlier = h.earlier || [];
+  let seen = 0; try { seen = +localStorage.getItem("asb_hseen") || 0; } catch (e) {}
+  const unread = earlier.filter(x => x.last * 1000 > seen).length;
+  pill.querySelector("span").textContent = n ? `${n} thing${n>1?"s":""} to check` : unread ? `All good · ${unread} earlier` : "All good";
+  if (!n && unread) pill.className = "healthpill ok earlier";
+  const icon = {ok: "✅", warn: "⚠️", bad: "🔴", info: "ℹ️"};
+  const t = x => new Date(x * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const day = x => new Date(x * 1000).toDateString() === new Date().toDateString() ? "" : " yesterday";
+  $("healthList").innerHTML = h.items.map(i => `<li><b>${icon[i.level]}</b><span>${esc(i.text)}</span></li>`).join("");
+  $("healthEarlier").hidden = !earlier.length;
+  $("healthEarlierList").innerHTML = earlier.map(x => `<li class="past"><b>✔️</b><span>${esc(x.text)}<small>Seen at ${t(x.first)}${day(x.first)}${x.last - x.first > 90 ? `, cleared up by ${t(x.last)}` : ", cleared up soon after"}</small></span></li>`).join("");
+}
+$("healthPill").onclick = () => {
+  $("healthModal").classList.add("open");
+  try { localStorage.setItem("asb_hseen", String(Date.now())); } catch (e) {}
+  if (S) renderHealth(S.health);
+};
+$("healthClose").onclick = () => $("healthModal").classList.remove("open");
+
+function earnBadge(sym){
+  const e = (S.earnings || {})[sym]; if (!e) return "";
+  const d = new Date(e.date + "T12:00:00"), days = Math.round((d - new Date(new Date().toDateString())) / 864e5);
+  if (days < 0 || days > 14) return "";
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return `<span class="badge-earn" title="${esc(sym)} reports earnings on ${d.toLocaleDateString([], {weekday:"long", month:"short", day:"numeric"})}${e.when ? ", " + esc(e.when) : ""}. Prices can jump a lot on earnings news, even past the safety stop.">Earnings ${when}</span>`;
+}
+
+function renderFinished(ts, sc){
+  const el = $("finished");
+  setTimeout(() => bindNotes(el));
+  if (!ts.length) { el.innerHTML = `<div class="empty">No finished trades yet. When a stock hits its profit target or safety stop, the result shows up here.</div>`; return; }
+  const tot = sc.total;
+  el.innerHTML = `<div class="score num">
+      <div><span>Finished trades</span><b>${sc.count}</b></div>
+      <div><span>Won</span><b class="up">${sc.wins}</b></div>
+      <div><span>Lost</span><b class="down">${sc.losses}</b></div>
+      <div><span>Total profit</span><b class="${tot>=0?"up":"down"}">${signed(tot)}</b></div>
+    </div>
+    <table><tr><th>Sold</th><th>Stock</th><th>Result</th><th>Why it sold</th><th>Bought → sold</th><th>Your note</th></tr>` +
+    ts.slice(0, 15).map(t => `<tr><td>${ago(t.closed)}</td><td>${tk(t.symbol)}</td>
+      <td class="num ${t.pl>=0?"up":"down"}" style="font-weight:700">${signed(t.pl)} <span style="font-weight:500">(${pct(t.pl_pct)})</span></td>
+      <td><span class="pill ${t.pl>=0?"win":"loss"}">${esc(t.reason)}</span></td>
+      <td class="num">${money(t.entry,2)} → ${money(t.exit,2)}${t.days_held!=null?` <span style="color:var(--muted)">· ${t.days_held}d</span>`:""}</td>
+      <td style="max-width:220px">${(S.notes||{})["trade:"+t.id] ? `<span style="font-size:13px">${esc(S.notes["trade:"+t.id])}</span> ` : ""}<button class="notebtn" data-note="trade:${esc(t.id)}" data-label="${esc(t.symbol)} (sold ${esc(new Date(t.closed).toLocaleDateString())})">${(S.notes||{})["trade:"+t.id] ? "✎" : "✎ Add"}</button></td></tr>`).join("") +
+    `</table>${""}<p style="color:var(--muted);font-size:13px;margin:10px 0 0">Losing some trades is normal. The safety stop keeps losses small, and winners are set to make about twice what a loser costs.</p>`;
+}
+
+// ---------- trading styles ----------
+let viewStyle = null;
+function renderStyles(){
+  const active = S.settings.strategy, P = S.profiles;
+  if (!viewStyle) viewStyle = active;
+  $("styles").innerHTML = Object.entries(P).map(([k, p]) => `<button class="stylecard ${k===viewStyle?"view":""}" data-style="${k}">
+      <b>${esc(p.name)}</b><span>${esc(p.short)}</span>${k===active?`<span class="cur">✓ In use</span>`:""}</button>`).join("");
+  $("styles").querySelectorAll("[data-style]").forEach(b => b.onclick = () => { viewStyle = b.dataset.style; renderStyles(); });
+  const p = P[viewStyle];
+  $("styleDetail").innerHTML = `<ol class="steps">${p.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` +
+    (viewStyle !== active ? `<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn go" id="useStyle" style="padding:9px 18px;font-size:14px">Use ${esc(p.name)}</button>
+      <span style="color:var(--muted);font-size:13px">Stocks you already own keep their safety stops and targets.</span></div>` : "");
+  if ($("useStyle")) $("useStyle").onclick = () => {
+    if (confirm(`Switch the bot to "${p.name}"?\n\n${p.short}\n\nStocks you already own keep their safety stops and targets.`))
+      post("/api/settings", {strategy: viewStyle}).catch(e => alert(e.message));
+  };
+}
+
+
+// ---------- new version available ----------
+function renderUpdate(u){
+  const bar = $("updBar");
+  let skipped = ""; try { skipped = localStorage.getItem("asb_upd_skip") || ""; } catch (e) {}
+  if (!u || skipped === u.version) { bar.hidden = true; return; }
+  if (bar.dataset.v === u.version && !bar.hidden) return;
+  bar.dataset.v = u.version; bar.hidden = false;
+  bar.innerHTML = `<span class="updic" aria-hidden="true">🎁</span>
+    <span><b>Version ${esc(u.version)} is available.</b> You have ${esc(S.version)}. Your keys, settings and trade history are kept when you install it.</span>
+    <a class="btn go" href="${esc(u.download)}" target="_blank" rel="noopener">Download</a>
+    <a class="updlink" href="${esc(u.page)}" target="_blank" rel="noopener">What's new</a>
+    <button class="updx" aria-label="Hide until the next version">×</button>`;
+  bar.querySelector(".updx").onclick = () => { try { localStorage.setItem("asb_upd_skip", u.version); } catch (e) {} bar.hidden = true; };
+}
+
+// ---------- action & animation ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animNum(id, v, fmt){
+  const el = $(id), old = el.dataset.v === undefined ? null : +el.dataset.v;
+  el.dataset.v = v;
+  if (old === null || calm || Math.abs(v - old) < 0.005) { el.textContent = fmt(v); return; }
+  el.classList.remove("flash-up", "flash-down"); void el.offsetWidth;
+  el.classList.add(v > old ? "flash-up" : "flash-down");
+  const t0 = performance.now(), dur = 700;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(old + (v - old) * e); if (k < 1 && +el.dataset.v === v) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function animatePositions(draw){
+  const before = {};
+  document.querySelectorAll("#positions .pos[data-p]").forEach(p => {
+    const n = p.querySelector(".now"); if (n) before[p.dataset.p] = {left: n.style.left, price: +n.dataset.price};
+  });
+  draw();
+  if (calm) return;
+  document.querySelectorAll("#positions .pos[data-p]").forEach(p => {
+    const n = p.querySelector(".now"), b = before[p.dataset.p]; if (!n || !b) return;
+    const target = n.style.left, price = +n.dataset.price;
+    if (b.left && b.left !== target) { n.style.transition = "none"; n.style.left = b.left; void n.offsetWidth; n.style.transition = ""; n.style.left = target; }
+    if (b.price && price !== b.price) n.classList.add(price > b.price ? "tick-up" : "tick-down");
+  });
+}
+let feedSeen = null;
+function markNewFeed(items){
+  const lis = [...$("feed").querySelectorAll("li[data-k]")];
+  if (feedSeen === null) { feedSeen = new Set(lis.map(l => l.dataset.k)); return; }
+  const fresh = [];
+  lis.forEach((li, idx) => {
+    if (!feedSeen.has(li.dataset.k)) { li.classList.add("new"); li.style.animationDelay = (idx * 80) + "ms"; feedSeen.add(li.dataset.k); fresh.push(items[idx]); }
+  });
+  const big = fresh.find(i => i && ["buy", "sell-win", "sell-loss"].includes(i.kind));
+  if (big) celebrate(big);
+}
+function celebrate(i){
+  const watch = i.title.startsWith("Would");
+  const icon = i.kind === "sell-win" ? "💰" : i.kind === "sell-loss" ? "🛡️" : watch ? "👀" : "🛒";
+  const sub = i.kind === "sell-win" ? "Hit the profit target. Nice!" : i.kind === "sell-loss" ? "The safety stop did its job: a small, planned loss." :
+              watch ? "Watch only mode, so no order was placed." : "Safety stop and profit target are set.";
+  document.querySelectorAll(".celebrate").forEach(c => c.remove());
+  const d = document.createElement("div"); d.className = "celebrate"; d.setAttribute("role", "status");
+  d.innerHTML = `<div class="big">${icon}</div><div><b>${esc(i.title)}</b><span>${sub}</span></div>`;
+  document.body.appendChild(d);
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 450); }, 6000);
+  if (!calm && (i.kind === "sell-win" || (i.kind === "buy" && !watch))) confetti(i.kind === "sell-win" ? 70 : 36);
+}
+function confetti(n){
+  const colors = ["#17845a", "#2f5fd0", "#f0b429", "#e05d44", "#7c5cd6", "#1fb5a8"];
+  for (let k = 0; k < n; k++) {
+    const c = document.createElement("i"); c.className = "confetti";
+    c.style.left = (20 + Math.random() * 60) + "vw"; c.style.background = colors[k % colors.length];
+    c.style.setProperty("--x", ((Math.random() - .5) * 40) + "vw"); c.style.setProperty("--r", (Math.random() * 900 - 450) + "deg");
+    c.style.setProperty("--d", (1.8 + Math.random() * 1.6) + "s"); c.style.animationDelay = (Math.random() * .4) + "s";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+  }
+}
+
+const STEPS = [["account", "Checking your account"], ["prices", "Downloading today's prices"], ["market", "Checking the overall market"],
+               ["scan", "Looking at each stock"], ["orders", "Placing orders"]];
+const GROUPS = {buy: ["worth buying", "var(--green)"], own: ["you own", "var(--blue-soft,#e8eefc)"], wait: ["waiting", "var(--amber-soft)"], skip: ["not today", "#e9e5de"]};
+const GORDER = ["buy", "own", "wait", "skip"];
+let scanKey = "", scanHoldUntil = 0, scanHoldFrom = 0, wasChecking = false, holdTimer = null;
+function startScanHold(ms = 4500){ scanHoldFrom = Date.now(); scanHoldUntil = Date.now() + ms; if (S) render(); }
+function renderScan(){
+  const card = $("scanCard");
+  if (!S.connected) { card.hidden = true; return; }
+  card.hidden = false;
+  const list = S.scan_list || [], ls = S.last_scan, real = !!S.checking, open = S.clock && S.clock.is_open;
+  if (real && !wasChecking && Date.now() > scanHoldUntil) { scanHoldFrom = Date.now(); scanHoldUntil = Date.now() + 3000; }
+  wasChecking = real;
+  const busy = real || Date.now() < scanHoldUntil;
+  const doneEarly = !real && ls && new Date(ls.time).getTime() >= scanHoldFrom - 1000;
+  if (busy && !real) { clearTimeout(holdTimer); holdTimer = setTimeout(() => S && render(), scanHoldUntil - Date.now() + 60); }
+  card.classList.toggle("busy", busy); card.classList.toggle("live", S.running && !busy);
+  const steps = $("scanSteps"); steps.hidden = !busy || doneEarly;
+  if (busy && !doneEarly) {
+    const idx = real ? Math.max(0, STEPS.findIndex(x => x[0] === S.check_step)) : 0;
+    $("stepText").innerHTML = `${STEPS[idx][1]}… <small>step ${idx + 1} of ${STEPS.length}</small>`;
+    $("stepBar").style.width = ((idx + 0.5) / STEPS.length * 100) + "%";
+  }
+  $("scanState").textContent = busy ? "Looking at the market right now…" :
+    !S.running ? `Stopped. Press Start to watch these ${list.length} stocks.` :
+    open ? `Watching ${list.length} stocks for a good moment to buy` : "Market closed. Looks again when it opens.";
+  const mode = busy ? "scanning" : (ls && ls.rows.length ? "results" : "plain");
+  const key = mode + "|" + (ls ? ls.time : "") + "|" + list.join(",");
+  const chips = $("scanChips");
+  if (key !== scanKey) {
+    const rows = ls && mode === "results" ? Object.fromEntries(ls.rows.map(r => [r.symbol, r])) : {};
+    const g = sym => GORDER.indexOf((rows[sym] || {group: "skip"}).group);
+    const order = mode === "results" ? [...list].sort((a, b) => g(a) - g(b)) : list;
+    chips.innerHTML = order.map((sym, i) => { const r = rows[sym];
+      return `<button class="chip-live ${r ? "g-" + r.group : ""}" style="--i:${i}" data-sym="${esc(sym)}" title="${esc(sym + (r ? ": " + r.label : ""))}">${esc(sym)}</button>`; }).join("");
+    chips.classList.toggle("reveal", mode === "results" && scanKey !== "" && !calm);
+    scanKey = key;
+  }
+  chips.classList.toggle("scanning", busy && !calm);
+  chips.classList.toggle("idle", S.running && !busy && !calm);
+  chips.classList.toggle("halted", !!(ls && ls.halt) && !busy);
+  let foot = "";
+  if (busy) foot = "";
+  else if (ls) {
+    if (ls.rows.length) {
+      const n = {}; ls.rows.forEach(r => n[r.group] = (n[r.group] || 0) + 1);
+      foot = GORDER.filter(k => n[k]).map(k => `<span class="k"><i style="background:${GROUPS[k][1]}"></i><b>${n[k]}</b> ${GROUPS[k][0]}</span>`).join("");
+    } else foot = `<span style="flex-basis:100%" title="${esc(ls.detail || "")}">⏸ <b>${esc(ls.headline || "The bot didn't look at stocks this time")}</b></span>`;
+    foot += `<span title="Hover a stock to see why, or click it for details">Last look ${ago(ls.time)}</span>`;
+  } else foot = S.running ? "The first look happens in a moment." : "Press Check now to watch the bot go through each stock.";
+  $("scanFoot").innerHTML = foot;
+  tickNext();
+}
+function tickNext(){
+  if (!S || !S.connected) return;
+  const show = S.running && !S.checking && S.next_check;
+  $("scanNext").style.visibility = show ? "visible" : "hidden";
+  if (!show) return;
+  const left = Math.max(0, (new Date(S.next_check) - Date.now()) / 1000), total = (S.settings.check_every_min || 30) * 60;
+  const m = Math.floor(left / 60), sec = Math.floor(left % 60);
+  $("scanNextText").textContent = left > 3600 ? `Next look ${until(S.next_check)}` : `Next look in ${m}:${String(sec).padStart(2, "0")}`;
+  $("nextBar").style.width = Math.max(0, Math.min(100, (1 - left / total) * 100)) + "%";
+}
+
+// ---------- market weather + holidays ----------
+function renderWeather(w, evs){
+  const el = $("weather");
+  const soon = (evs || []).filter(e => (new Date(e.date + "T12:00:00") - new Date()) / 864e5 < 7);
+  if (!w && !soon.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = "card weather " + (w ? w.level : "");
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"});
+  const tag = w ? "📅 " : "";
+  const named = e => e.name && e.name !== "a market holiday";
+  const hol = soon.map(e => e.kind === "closed"
+      ? `${tag}Market closed ${fmt(e.date)}${named(e) ? ` for ${esc(e.name)}` : ""}.`
+      : `${tag}${fmt(e.date)}${named(e) ? ` (${esc(e.name)})` : ""}: the market closes early at ${hm(e.close_ct)} Central. No new buys after ${hm(e.cutoff_ct)}.`).join("<br>");
+  el.innerHTML = `<div class="wi">${w ? w.icon : "📅"}</div><div style="flex:1">
+      ${w ? `<b>Market weather: ${esc(w.title)}</b><p>${esc(w.text)}</p>` : ""}
+      ${hol ? `<div class="hol" style="${w ? "" : "border:0;margin:0;padding:0"}">${hol}</div>` : ""}</div>`;
+}
+const hm = t => { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+
+// ---------- report card ----------
+function renderReport(r){
+  const card = $("reportCard");
+  if (!r) { card.hidden = true; return; }
+  card.hidden = false;
+  const ex = r.expect;
+  $("report").innerHTML = `<div class="rc"><div class="verdict ${r.tone}">${esc(r.verdict)}</div>
+      <p style="flex:1;min-width:240px;margin:4px 0 0;color:#3d4454">${esc(r.why)}</p></div>
+    <div class="score num" style="margin-top:14px">
+      <div><span>Your account</span><b class="${r.return_pct>=0?"up":"down"}">${pct(r.return_pct,1)}</b><span>since ${new Date(r.start + "T12:00:00").toLocaleDateString([], {month:"short", day:"numeric"})}</span></div>
+      <div><span>S&P 500, same time</span><b>${r.spy_pct!=null ? pct(r.spy_pct,1) : "–"}</b><span>if you'd just bought it</span></div>
+      <div><span>Trades won</span><b>${r.win_rate!=null ? r.win_rate + "%" : "–"}</b><span>${ex && ex.win_rate!=null ? `test: about ${ex.win_rate}%` : "no test yet"}</span></div>
+      <div><span>Finished trades</span><b>${r.trades}</b><span>${r.expected_trades!=null ? `test pace: about ${r.expected_trades}` : ""}</span></div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:10px 0 0">${ex ? `The comparison uses a 3-year test of ${esc(S.profiles[S.settings.strategy].name)} (about ${pct(ex.per_year_pct,0)} a year, worst drop ${ex.worst_drop_pct}%), redone each day.` : "The 3-year test it compares against runs in the background and will appear here shortly."}</p>`;
+}
+
+// ---------- journal ----------
+let noteKey = null;
+function bindNotes(root){ root.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openNote(b.dataset.note, b.dataset.label)); }
+function openNote(key, label){
+  noteKey = key; $("noteTitle").textContent = "Note: " + label;
+  $("noteText").value = (S.notes || {})[key] || ""; $("noteModal").classList.add("open"); setTimeout(() => $("noteText").focus(), 50);
+}
+$("noteCancel").onclick = () => $("noteModal").classList.remove("open");
+$("noteSave").onclick = async () => {
+  try { await post("/api/note", {key: noteKey, text: $("noteText").value}); $("noteModal").classList.remove("open"); }
+  catch (e) { alert(e.message); }
+};
+
+// ---------- watchlist ----------
+function renderWatchlist(){
+  const w = S.watchlist; if (!w) return;
+  const funds = S.settings.strategy === "funds";
+  $("wlNote").textContent = `${w.list.length} stocks and funds. ${funds ? "(Steady funds only looks at the 11 broad funds, so changes here only matter for the other styles.) " : ""}Click × to remove one. Blue ones are ones you added.`;
+  $("wl").innerHTML = w.list.map(x => `<span class="chip ${x.added ? "mine" : ""}" title="${esc(x.sector || "industry unknown")}">${esc(x.symbol)}<button data-wlrm="${esc(x.symbol)}" aria-label="Remove ${esc(x.symbol)}">×</button></span>`).join("");
+  $("wl").querySelectorAll("[data-wlrm]").forEach(b => b.onclick = () => post("/api/watchlist", {action: "remove", symbol: b.dataset.wlrm}).then(renderWatchlistSoon).catch(e => alert(e.message)));
+  $("wlReset").hidden = !(w.removed.length || w.list.some(x => x.added));
+}
+const renderWatchlistSoon = () => setTimeout(renderWatchlist, 300);
+$("wlCheck").onclick = async () => {
+  const sym = $("wlAdd").value.trim().toUpperCase(); if (!sym) return;
+  $("wlResult").innerHTML = "Checking…";
+  try {
+    const r = await post("/api/watchlist/check", {symbol: sym});
+    $("wlResult").innerHTML = `<b>${esc(r.symbol)}</b> · ${esc(r.name)}${r.price ? ` · ${money(r.price,2)}` : ""}
+      ${r.blocks.map(x => `<div class="bad">✕ ${esc(x)}</div>`).join("")}${r.warnings.map(x => `<div class="warn">⚠ ${esc(x)}</div>`).join("")}
+      ${r.ok ? `<div style="margin-top:6px">${r.warnings.length ? "" : "✓ Looks fine. "}<button class="btn go" id="wlDoAdd" style="padding:6px 12px;font-size:13px">Add ${esc(r.symbol)}</button></div>` : `<div style="margin-top:4px;color:var(--muted)">So the bot won't trade it.</div>`}`;
+    if ($("wlDoAdd")) $("wlDoAdd").onclick = () => post("/api/watchlist", {action: "add", symbol: r.symbol})
+        .then(() => { $("wlResult").innerHTML = `✓ Added ${esc(r.symbol)}.`; $("wlAdd").value = ""; renderWatchlistSoon(); }).catch(e => alert(e.message));
+  } catch (e) { $("wlResult").innerHTML = `<div class="bad">✕ ${esc(e.message)}</div>`; }
+};
+$("wlAdd").onkeydown = e => { if (e.key === "Enter") $("wlCheck").click(); };
+$("wlReset").onclick = () => { if (confirm("Go back to the original list of stocks?")) post("/api/watchlist", {action: "reset"}).then(renderWatchlistSoon); };
+
+// ---------- confirm dialog ----------
+let cfAction = null;
+function confirmBox(title, html, goLabel, action){
+  $("cfTitle").textContent = title; $("cfBody").innerHTML = html; $("cfErr").textContent = "";
+  $("cfGo").textContent = goLabel; $("cfGo").disabled = false; cfAction = action;
+  $("cfGo").className = goLabel === "Restart" ? "btn go" : "btn stop";
+  $("confirmModal").classList.add("open");
+}
+$("cfCancel").onclick = () => $("confirmModal").classList.remove("open");
+$("cfGo").onclick = async () => {
+  const label = $("cfGo").textContent; $("cfGo").disabled = true; $("cfGo").textContent = "Working…";
+  try { await cfAction(); $("confirmModal").classList.remove("open"); }
+  catch (e) { $("cfErr").textContent = e.message; $("cfGo").disabled = false; $("cfGo").textContent = label; }
+};
+const whenOpen = (open, next) => open ? "right away, at the current market price"
+  : `when the market opens (${new Date(next).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"})}), at whatever the price is then`;
+
+async function openSell(sym){
+  try {
+    const p = await post("/api/sell/preview", {symbol: sym});
+    confirmBox(`Sell all your ${sym}?`, `<div class="plan num">
+        <div><span>Shares</span><b>${p.qty}</b></div>
+        <div><span>Price now</span><b>${money(p.price,2)}</b></div>
+        <div><span>About</span><b>${money(p.value)}</b></div>
+        <div><span>Compared with what you paid</span><b class="${p.pl>=0?"up":"down"}">${signed(p.pl)} (${pct(p.pl_pct)})</b></div></div>
+      <p style="margin:0">It will cancel ${esc(sym)}'s safety stop and profit target and sell ${whenOpen(p.market_open, p.next_open)}.
+        The final price can be a little different.</p>`, `Sell ${sym}`, () => post("/api/sell", {symbol: sym}));
+  } catch (e) { alert(e.message); }
+}
+$("sellAllBtn").onclick = async () => {
+  try {
+    const p = await post("/api/sellall/preview");
+    confirmBox("Sell everything?", `<div class="plan num">
+        <div><span>Stocks</span><b>${p.count} (${p.symbols.map(esc).join(", ")})</b></div>
+        <div><span>About</span><b>${money(p.value)}</b></div>
+        <div><span>Compared with what you paid</span><b class="${p.pl>=0?"up":"down"}">${signed(p.pl)}</b></div></div>
+      <p style="margin:0">This cancels <b>every</b> open order, sells every stock ${whenOpen(p.market_open, p.next_open)}, and ${p.running ? "<b>stops the bot</b> so it doesn't buy right back" : "leaves the bot stopped"}.
+        It's practice money, but it can't be undone.</p>`, "Sell everything", () => post("/api/sellall"));
+  } catch (e) { alert(e.message); }
+};
+
+// ---------- learn ----------
+const LESSONS = [
+  ["What is a stock?", `<p>A stock is a tiny piece of a company. If the company does well and people want its shares, the price goes up; if not, it goes down. Prices move every second the market is open (8:30 AM to 3:00 PM Central, weekdays).</p><p><a href="https://www.investopedia.com/terms/s/stock.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
+  ["What is a fund (ETF)?", `<p>A fund holds many stocks at once. Buying one share of <b>SPY</b> is like buying a sliver of the 500 biggest US companies. Funds usually move more calmly than single companies, which is why the <b>Steady funds</b> style only buys these.</p><p><a href="https://www.investopedia.com/terms/e/etf.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
+  ["Practice money vs real money", `<p>Your account is an Alpaca <b>paper</b> account: the prices are real, but the money is pretend. Nothing you do here can lose real money. The bot is locked to paper trading and refuses real-money keys.</p>`],
+  ["What the bot does, in one minute", `<p>Every check, it looks at a list of big companies and funds, finds the ones that fit its trading style (for example, a small dip in a stock that has been rising for months), and buys a small amount. Every purchase gets a <b>safety stop</b> and a <b>profit target</b>. Then it waits. Most checks end with "nothing worth buying", and that's normal.</p>`],
+  ["Safety stop and profit target", `<p>A <b>safety stop</b> is an order to sell automatically if the price falls to a set level. It keeps a bad trade from becoming a big loss. A <b>profit target</b> sells automatically when the price rises to a set level. Whichever is hit first cancels the other. Both live at Alpaca, so they work even when your computer is off.</p><p><a href="https://www.investopedia.com/terms/s/stop-lossorder.asp" target="_blank" rel="noopener">Stop orders on Investopedia ↗</a></p>`],
+  ["Why losing trades are normal", `<p>Even good strategies lose often. What matters is that losses are small and wins are bigger. The bot risks about 1% of the account per trade and aims to make 2–3× that when it wins. Winning only 4 trades in 10 can still come out ahead.</p>`],
+  ["What is ATR?", `<p><b>ATR</b> (Average True Range) is how much a stock usually moves in a day, averaged over 14 days. A jumpy stock has a bigger ATR, so the bot gives it a wider safety stop and buys fewer shares, which keeps the money at risk the same.</p><p><a href="https://www.investopedia.com/terms/a/atr.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
+  ["Gaps: when the price jumps overnight", `<p>Stops only work while the market is open. If bad news comes out overnight, a stock can open far below its stop, and the sale happens at that lower price. This is called a <b>gap</b>. That's why the bot avoids buying right before earnings reports.</p>`],
+  ["Earnings reports", `<p>Every 3 months, companies report their results ("earnings"). Prices can jump 5–10% or more that day, up or down. The bot checks Nasdaq's earnings calendar, won't buy a stock within 5 days of its report, and shows an <span class="badge-earn" style="cursor:default">Earnings in X days</span> label on stocks you own.</p><p><a href="https://www.nasdaq.com/market-activity/earnings" target="_blank" rel="noopener">Nasdaq earnings calendar ↗</a></p>`],
+  ["Reading the account chart", `<p>The solid line is your account. The dashed blue line is what the same money would be worth if you had simply bought the S&P 500 and held it. Beating that line over many months is the real test. Over a few days or weeks, anything can happen.</p>`],
+  ["What is a backtest?", `<p>A backtest replays a trading style on past prices to see how it would have done. It's a useful sanity check, not a promise. The future won't repeat the past exactly, and tests tend to look a bit better than real life.</p>`],
+  ["Lock in gains", `<p>When this option is on and a stock rises by as much as it risked, the bot moves its safety stop up to the price you paid. From then on the trade can't turn into a loss (except for an overnight gap). The stop only ever moves up, never down.</p>`],
+];
+$("lessons").innerHTML = LESSONS.map(([t, b]) => `<details class="lesson"><summary>${t}</summary><div>${b}</div></details>`).join("");
+$("openLearn").onclick = () => { $("learn").classList.add("open"); $("scrim").classList.add("open"); };
+$("learnClose").onclick = () => { $("learn").classList.remove("open"); $("scrim").classList.remove("open"); };
+
+// ---------- stock details ----------
+async function openStock(sym){
+  $("stock").classList.add("open"); $("scrim").classList.add("open");
+  $("stockBody").innerHTML = `<h3 style="margin-top:6px">${esc(sym)}</h3><p style="color:var(--muted)">Loading…</p>`;
+  try {
+    const r = await fetch("/api/stock?symbol=" + encodeURIComponent(sym));
+    const d = await r.json(); if (!r.ok) throw new Error(d.error);
+    renderStock(d);
+  } catch (e) { $("stockBody").innerHTML = `<h3>${esc(sym)}</h3><div class="alert err">${esc(e.message || "Couldn't load this stock.")}</div>`; }
+}
+function closeStock(){ $("stock").classList.remove("open"); if (!$("drawer").classList.contains("open")) $("scrim").classList.remove("open"); }
+$("stockClose").onclick = closeStock;
+
+function stockChart(d){
+  const pts = d.chart || []; if (pts.length < 2) return `<div class="empty">No chart available.</div>`;
+  const p = d.position, w = d.waiting;
+  const lines = [];
+  if (p) { lines.push(["Bought", p.avg_entry, "#7b746a"]); if (p.stop) lines.push(["Stop", p.stop, "#c23b2a"]); if (p.target) lines.push(["Target", p.target, "#17845a"]); }
+  else if (w) { lines.push(["Buy at", w.limit, "#2f5fd0"]); if (w.stop) lines.push(["Stop", w.stop, "#c23b2a"]); if (w.target) lines.push(["Target", w.target, "#17845a"]); }
+  // keep labels from overlapping when lines are close together
+  lines.sort((a, b) => b[1] - a[1]);
+  const ys = pts.map(x => x.c).concat(lines.map(l => l[1]));
+  const lo = Math.min(...ys) * 0.995, hi = Math.max(...ys) * 1.005, W = 520, H = 220, L = 6, R = 118;
+  const x = i => L + i * (W - L - R) / (pts.length - 1), y = v => 10 + (hi - v) / (hi - lo) * (H - 34);
+  const path = pts.map((q,i) => (i?"L":"M") + x(i).toFixed(1) + " " + y(q.c).toFixed(1)).join(" ");
+  const up = pts[pts.length-1].c >= pts[0].c;
+  const fmtD = t => new Date(t).toLocaleDateString([], {month:"short", day:"numeric"});
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Price chart">
+    ${(() => { let prev = -99; return lines.map(([n,v,c]) => { const ly = Math.max(y(v) + 4, prev + 14); prev = ly;
+      return `<line x1="${L}" x2="${W-R+4}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 4" stroke-width="1.5"/>
+      <text x="${W-R+8}" y="${ly}" font-size="11.5" fill="${c}" font-weight="600">${n} ${money(v,2)}</text>`; }).join(""); })()}
+    <path d="${path}" fill="none" stroke="${up?"#17845a":"#c23b2a"}" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="${L}" y="${H-6}" font-size="11.5" fill="#6b7280">${fmtD(pts[0].t)}</text>
+    <text x="${W-R}" y="${H-6}" font-size="11.5" fill="#6b7280" text-anchor="end">${fmtD(pts[pts.length-1].t)}</text>
+  </svg>`;
+}
+
+function renderStock(d){
+  const ch = d.price && d.prev_close ? (d.price / d.prev_close - 1) * 100 : null;
+  const p = d.position, w = d.waiting;
+  let mine = "";
+  const ear = (S.earnings || {})[d.symbol];
+  const earnBox = ear ? `<div class="box" style="background:var(--amber-soft)"><h4 style="color:var(--amber)">Earnings report coming up</h4>
+      ${esc(d.symbol)} reports on <b>${new Date(ear.date + "T12:00:00").toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"})}</b>${ear.when ? ", " + esc(ear.when) : ""}.
+      Prices can jump a lot on earnings news, even straight past the safety stop. ${ear.skip ? "The bot won't buy it until after the report." : ""}</div>` : "";
+  if (p) mine = `<div class="box"><h4>You own this <button class="sellbtn" data-sell2="${esc(d.symbol)}" style="float:right;margin-top:-4px">Sell now</button></h4><div class="num">${p.qty} shares bought at ${money(p.avg_entry,2)}.
+      Right now that's <b class="${p.unrealized_pl>=0?"up":"down"}">${signed(p.unrealized_pl)} (${pct(p.pl_pct)})</b>.</div>
+      ${p.stop ? `<div style="margin-top:6px">It sells automatically at <b>${money(p.stop,2)}</b> (safety stop) or <b>${money(p.target,2)}</b> (profit target), whichever comes first.</div>` : `<div class="down" style="margin-top:6px;font-weight:600">No safety stop. Use the red Add safety stop button on the main page.</div>`}</div>`;
+  else if (w) mine = `<div class="box"><h4>Buy order waiting</h4>The bot is trying to buy ${w.qty} shares at ${money(w.limit,2)}, with a safety stop at ${money(w.stop,2)} and a target at ${money(w.target,2)}.</div>`;
+  const hist = (d.history || []).length ? `<div class="box"><h4>Past trades in ${esc(d.symbol)}</h4>${d.history.map(t =>
+      `<div class="num" style="display:flex;justify-content:space-between;padding:3px 0"><span>${new Date(t.closed).toLocaleDateString([], {month:"short",day:"numeric"})} · ${esc(t.reason)}</span><b class="${t.pl>=0?"up":"down"}">${signed(t.pl)}</b></div>`).join("")}</div>` : "";
+  $("stockBody").innerHTML = `
+    <div style="color:var(--muted);font-weight:600;margin-top:4px">${esc(d.symbol)}${d.sector ? ` · ${esc(d.sector)}` : ""}</div>
+    <h3 style="margin:2px 44px 6px 0;font-size:21px">${esc(d.name)}</h3>
+    ${d.description ? `<p style="margin:0 0 12px;color:#3d4454">${esc(d.description)}</p>` : ""}
+    <div style="display:flex;align-items:baseline;gap:12px"><span class="stock-price num">${money(d.price,2)}</span>
+      ${ch!=null ? `<span class="num ${ch>=0?"up":"down"}" style="font-weight:700">${pct(ch,2)} today</span>` : ""}</div>
+    <div style="margin:10px 0 2px;color:var(--muted);font-size:13px">Last 3 months</div>
+    ${stockChart(d)}
+    ${earnBox}
+    ${mine}
+    ${p ? `<div>${(S.notes||{})["open:"+d.symbol] ? `<div class="note">📝 ${esc(S.notes["open:"+d.symbol])}</div>` : ""}<button class="notebtn" data-note="open:${esc(d.symbol)}" data-label="${esc(d.symbol)}" style="margin:6px 0 0">${(S.notes||{})["open:"+d.symbol] ? "✎ Edit note" : "✎ Add a note"}</button></div>` : ""}
+    ${d.why ? `<div class="box"><h4>Why the bot bought it</h4>${esc(d.why.replace(/;\s*sized by risk$/, "").replace(/; capped at .*$/, ""))}.</div>` : ""}
+    ${hist}
+    <h4 style="margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Latest news</h4>
+    ${(d.news || []).length ? `<ul class="news">${d.news.map(n => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.headline)}</a><small>${esc(n.source)}${n.time ? " · " + ago(n.time) : ""}</small></li>`).join("")}</ul>` : `<p style="color:var(--muted)">No recent news found.</p>`}
+    <div class="linkbtns" style="margin-top:16px">${Object.entries(d.links).map(([n,u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div>
+    <p style="color:var(--muted);font-size:12.5px;margin-top:16px">For learning only, not a recommendation to buy or sell.</p>`;
+  bindNotes($("stockBody"));
+  $("stockBody").querySelectorAll("[data-sell2]").forEach(b => b.onclick = () => { closeStock(); openSell(b.dataset.sell2); });
+}
+
+// ---------- pop-up alerts ----------
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+function alertsOn(){ return "Notification" in window && Notification.permission === "granted" && LS.get("asb_alerts") === "on"; }
+function renderAlerts(evts, boot){
+  if (LS.get("asb_boot") !== boot) { LS.set("asb_boot", boot); LS.set("asb_last", LS.get("asb_last") == null ? String(Math.max(0, ...evts.map(e => e.id))) : "0"); }
+  let last = +(LS.get("asb_last") || 0);
+  for (const ev of evts) {
+    if (ev.id <= last) continue;
+    last = ev.id;
+    if (alertsOn()) {
+      const n = new Notification(ev.title, {body: ev.body || "", icon: "/icon.ico", tag: "asb-" + boot + "-" + ev.id});
+      n.onclick = () => { window.focus(); if (ev.symbol) openStock(ev.symbol); n.close(); };
+    }
+  }
+  LS.set("asb_last", String(last));
+}
+
+// ---------- settings: computer toggles ----------
+function renderComputer(){
+  const c = S.computer, st = S.settings;
+  $("tAlerts").setAttribute("aria-checked", alertsOn());
+  $("tAwake").setAttribute("aria-checked", !!st.keep_awake);
+  $("tStartup").setAttribute("aria-checked", !!c.startup);
+  $("awakeNote").textContent = !c.windows ? "Only works on Windows." : c.keep_awake_error ? "Problem: " + c.keep_awake_error
+    : (st.keep_awake ? (c.keep_awake_active ? "On now: the computer won't sleep." : "Turns on when you press Start.") : "");
+  $("tEarn").setAttribute("aria-checked", !!st.auto_earnings);
+  $("tLock").setAttribute("aria-checked", !!st.lock_gains);
+  $("tUpd").setAttribute("aria-checked", st.check_updates !== false);
+  const skipping = Object.entries(S.earnings || {}).filter(([k, v]) => v.skip).map(([k]) => k);
+  $("earnNote").textContent = S.earnings_error ? "Couldn't reach Nasdaq's calendar just now, so only your own skip list is used. It will try again later."
+    : st.auto_earnings ? (skipping.length ? "Skipping for now: " + skipping.join(", ") : "No stocks on the list report in the next 5 days.") : "";
+  $("deskNote").textContent = c.desktop ? "✓ The shortcut is on your desktop." : "Put an icon on your desktop to open the bot.";
+  $("deskBtn").textContent = c.desktop ? "Make it again" : "Add to desktop";
+}
+$("tAlerts").onclick = async () => {
+  if (!("Notification" in window)) return alert("This browser can't show pop-up alerts.");
+  if (alertsOn()) { LS.set("asb_alerts", "off"); renderComputer(); return; }
+  const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (perm !== "granted") return alert("Alerts are blocked. Click the lock icon next to the web address, allow Notifications, then try again.");
+  LS.set("asb_alerts", "on"); renderComputer();
+  new Notification("Pop-up alerts are on", {body: "You'll get a notification when the bot buys or sells.", icon: "/icon.ico"});
+};
+$("tEarn").onclick = () => post("/api/settings", {auto_earnings: !S.settings.auto_earnings}).catch(e => alert(e.message));
+$("tLock").onclick = () => post("/api/settings", {lock_gains: !S.settings.lock_gains}).catch(e => alert(e.message));
+$("tUpd").onclick = () => post("/api/settings", {check_updates: S.settings.check_updates === false}).catch(e => alert(e.message));
+$("tAwake").onclick = () => post("/api/settings", {keep_awake: !S.settings.keep_awake}).catch(e => alert(e.message));
+$("tStartup").onclick = () => post("/api/settings", {start_with_windows: !S.computer.startup}).catch(e => alert(e.message));
+$("deskBtn").onclick = () => post("/api/shortcut").then(() => alert("Done. Look for the Auto Stock Bot icon on your desktop.")).catch(e => alert(e.message));
+
+// ---------- reset wizard ----------
+let resetStep = 0;
+const RESET = [
+  () => `<h2 style="font-size:21px">Start over with a fresh practice account?</h2>
+    <p>This gives you a brand-new practice account: fresh money, no stocks, no history. It's all practice money, so nothing real is lost.</p>
+    <div class="box"><h4>How it works</h4>Alpaca only allows resets on its own website, so this takes about 2 minutes:
+      <ol style="margin:6px 0 0;padding-left:20px"><li>The bot stops.</li><li>You reset the account on Alpaca's website.</li><li>You paste the new account's keys here.</li></ol></div>
+    <p style="color:var(--muted);font-size:13px">Your current practice account isn't deleted. Alpaca keeps it as an inactive account you can still look at on their website.</p>`,
+  () => `<h2 style="font-size:21px">Reset on Alpaca's website</h2>
+    <ol style="padding-left:20px;line-height:1.7">
+      <li>Open <a href="https://app.alpaca.markets" target="_blank" rel="noopener"><b>app.alpaca.markets</b> ↗</a> and sign in.</li>
+      <li>Check that the top left says <b>Paper</b>.</li>
+      <li>On the Home page, click <b>Reset</b> next to your account balance.</li>
+      <li>Pick a starting amount (for example $100,000) and confirm.</li>
+      <li>Still on the Home page, find <b>API Keys</b> on the right and click <b>Generate New Keys</b>. Keep that page open.</li>
+    </ol>
+    <p style="color:var(--muted);font-size:13px">Can't find Reset? Alpaca sometimes moves it. Look in the account menu at the top, or search their help pages for "reset paper account".</p>`,
+  () => `<h2 style="font-size:21px">Paste the new keys</h2>
+    <p>Copy the two keys you just made. The old ones no longer reach the new account.</p>
+    <div class="field" style="margin:12px 0"><label>New API Key ID</label><input type="text" id="rKey" placeholder="PK…" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>New Secret Key</label><input type="password" id="rSecret" autocomplete="off"></div>`,
+];
+function openReset(){ resetStep = 0; openDrawer(false); drawReset(); $("resetModal").classList.add("open"); }
+function drawReset(){
+  $("resetErr").textContent = "";
+  $("resetBody").innerHTML = RESET[resetStep]();
+  $("resetDots").innerHTML = RESET.map((_, i) => `<i class="${i===resetStep?"on":""}"></i>`).join("");
+  $("resetNext").textContent = ["Stop the bot and continue", "I've reset it and made new keys", "Connect the new account"][resetStep];
+  $("resetNext").className = "btn " + (resetStep === 0 ? "stop" : "go");
+}
+$("resetBtn").onclick = openReset;
+let quitting = false;
+$("restartBtn").onclick = () => confirmBox("Restart Auto Stock Bot?",
+  `<p>The app closes and opens again by itself. It takes about 10 seconds, and this page reloads when it's ready.</p>
+   <p>If the bot is running, it starts running again. Stocks you own stay protected by their safety stops at Alpaca the whole time.</p>`,
+  "Restart", async () => {
+    const oldBoot = S && S.boot;
+    try { await post("/api/restart"); }
+    catch (e) {
+      if (/unknown action/i.test(e.message))  // an older copy is running that doesn't have the button yet
+        throw new Error("The copy that's running now is older than this button. Restart it the old way just this once: Settings → Shut down, then double-click the Auto Stock Bot icon on your desktop. After that, this button works.");
+      throw e;
+    }
+    quitting = true;
+    const ov = document.createElement("div"); ov.className = "restarting";
+    ov.innerHTML = `<div><span class="spin-big"></span><b>Restarting…</b><span id="rsMsg">Closing the app</span></div>`;
+    document.body.appendChild(ov);
+    const t0 = Date.now();
+    const poll = async () => {
+      try {
+        const r = await fetch("/api/state", {cache: "no-store"});
+        if (r.ok) { const st = await r.json(); if (st.boot && st.boot !== oldBoot) { $("rsMsg").textContent = "Ready!"; location.reload(); return; } }
+        $("rsMsg").textContent = "Still closing…";
+      } catch (e) { $("rsMsg").textContent = "Opening again…"; }
+      if (Date.now() - t0 > 45000) {
+        ov.innerHTML = `<div><b>It's taking longer than usual</b><span>Double-click the Auto Stock Bot icon on your desktop. Your stocks stay protected either way.</span>
+          <button class="btn go" onclick="location.reload()">Try again</button></div>`;
+        return;
+      }
+      setTimeout(poll, 1000);
+    };
+    setTimeout(poll, 1500);
+  });
+$("quitBtn").onclick = async () => {
+  if (!confirm("Shut down Auto Stock Bot?\n\nIt will stop checking the market until you open it again. Stocks you own stay protected by their safety stops at Alpaca.")) return;
+  quitting = true;
+  try { await post("/api/quit"); } catch {}
+  openDrawer(false);
+  document.body.innerHTML = `<div style="max-width:520px;margin:15vh auto;text-align:center;font:16px/1.6 'Segoe UI',system-ui,sans-serif;color:#1c2230">
+    <h1 style="font-size:24px">Auto Stock Bot is shut down</h1>
+    <p>It's no longer checking the market. Your stocks are still protected by their safety stops at Alpaca.</p>
+    <p>To start it again, double-click the <b>Auto Stock Bot</b> icon on your desktop.</p></div>`;
+};
+$("resetCancel").onclick = () => $("resetModal").classList.remove("open");
+$("resetNext").onclick = async () => {
+  const btn = $("resetNext");
+  try {
+    if (resetStep === 0) { if (S.running) await post("/api/stop"); resetStep = 1; drawReset(); return; }
+    if (resetStep === 1) { resetStep = 2; drawReset(); return; }
+    btn.disabled = true; btn.textContent = "Checking the keys…";
+    const r = await post("/api/reset", {key: $("rKey").value, secret: $("rSecret").value});
+    $("resetBody").innerHTML = `<h2 style="font-size:21px">🎉 Fresh start</h2><p>Connected to your new practice account with <b>${money(r.equity)}</b>.</p>
+      <p>The bot is stopped. Press <b>Start</b> when you're ready. It begins in whatever mode the switch shows.</p>`;
+    $("resetDots").innerHTML = ""; btn.textContent = "Done"; btn.className = "btn go"; btn.disabled = false;
+    btn.onclick = () => { $("resetModal").classList.remove("open"); location.reload(); };
+  } catch (e) { $("resetErr").textContent = e.message; btn.disabled = false; drawResetBtnLabel(); }
+};
+function drawResetBtnLabel(){ $("resetNext").textContent = ["Stop the bot and continue", "I've reset it and made new keys", "Connect the new account"][resetStep]; }
+
+// ---------- tour ----------
+let tourShown = false, tourStep = 0;
+const TOUR = [
+  {t: "Welcome to __APP_NAME__ 👋", b: "This bot buys and sells stocks for you, using <b>practice money</b> in your Alpaca paper account. Nothing here uses real money, so it's a safe way to learn.",
+   art: `<div style="font-size:44px">🎓💵</div><div style="color:var(--muted);margin-top:6px">Practice money only</div>`},
+  {t: "Two ways to run it", b: "<b>Watch only</b> looks for good buys and tells you what it <i>would</i> do, without buying. When you're comfortable, turn on <b>Place practice trades</b> and it buys and sells by itself.",
+   art: `<div class="switchwrap" aria-checked="true" style="pointer-events:none"><span class="switch"></span><span><b>Place practice trades</b><small>On: up to 1% risk per trade</small></span></div>`},
+  {t: "Every trade is protected", b: "Each purchase gets a <b>safety stop</b> (it sells automatically if the price falls too far) and a <b>profit target</b> (it sells when the price rises enough). Whichever comes first wins. One trade can lose at most about 1% of the account.",
+   art: `<div style="width:100%;max-width:380px"><div class="track" style="margin:22px 0 8px"><div class="entry" style="left:33%"></div><div class="now" style="left:50%"><span>Today</span></div></div><div class="ends"><span>Safety stop</span><span>Profit target</span></div></div>`},
+  {t: "Staying in the loop", b: "<b>What the bot is doing</b> explains every check in plain English. Click any stock name, like " + `<span class="tk" style="pointer-events:none">AAPL</span>` + ", to see what the company does, a chart, and the latest news. Turn on pop-up alerts in ⚙ Settings to hear about buys and sells.",
+   art: `<div style="font-size:40px">🔔📰📈</div>`},
+];
+function openTour(){ tourStep = 0; drawTour(); $("tour").classList.add("open"); }
+function drawTour(){
+  const st = TOUR[tourStep];
+  $("tourBody").innerHTML = `<h2>${st.t}</h2><div class="art">${st.art}</div><p>${st.b}</p>`;
+  $("tourDots").innerHTML = TOUR.map((_, i) => `<i class="${i===tourStep?"on":""}"></i>`).join("");
+  $("tourBack").style.visibility = tourStep ? "visible" : "hidden";
+  $("tourNext").textContent = tourStep === TOUR.length - 1 ? "Get started" : "Next";
+}
+function endTour(){ $("tour").classList.remove("open"); showTipHint(); if (S && !S.settings.tour_done) post("/api/settings", {tour_done: true}).catch(() => {}); }
+$("tourNext").onclick = () => { if (tourStep < TOUR.length - 1) { tourStep++; drawTour(); } else endTour(); };
+$("tourBack").onclick = () => { if (tourStep) { tourStep--; drawTour(); } };
+$("tourSkip").onclick = endTour;
+// ---------- context clues (ⓘ) ----------
+const TIPS = {
+  practice:  {t:"Practice money", x:"Prices are real, but the money is pretend (an Alpaca paper account). Nothing here can lose real money.", h:"practice-money"},
+  mode:      {t:"Place practice trades", x:"Off = Watch only: the bot shows what it would buy, but places no orders. On = it buys and sells practice shares by itself.", h:"top-bar"},
+  controls:  {t:"Start and Check now", x:"Start makes the bot check the market every 30 minutes while it's open. Check now looks right away. Stopping never removes your safety stops.", h:"top-bar"},
+  scan:      {t:"Live scan", x:"Shows the bot at work. During a check each stock lights up as the bot looks at it; afterwards they are colored by result. Hover a stock to see why.", h:"scan"},
+  weather:   {t:"Market weather", x:"How the whole market (the S&P 500) is behaving. In a downtrend the bot makes no new buys. Holidays and early closes are listed too.", h:"weather"},
+  summary:   {t:"How you're doing", x:"What the bot bought and sold, how much the account moved, and how the S&P 500 did over the same time. Pick today, this week, this month or this year.", h:"today"},
+  equity:    {t:"Account value", x:"Everything together: cash plus what your stocks are worth right now.", h:"cards"},
+  today:     {t:"Today", x:"How much the account has gone up or down since yesterday's close.", h:"cards"},
+  cash:      {t:"Cash", x:"Your money that isn't in any stock. Alpaca's \"buying power\" is higher because it includes money it would lend; the bot never borrows.", h:"cards"},
+  risk:      {t:"Money at risk", x:"Roughly what you'd lose if every safety stop were hit at once. The bot keeps it under 3% of the account.", h:"cards"},
+  chart:     {t:"Account value chart", x:"Your account over time. The dashed line is what simply buying the S&P 500 would have done with the same money.", h:"chart"},
+  reportcard:{t:"Report card", x:"Is the bot doing as well as its 3-year test predicted, and how does it compare with the S&P 500? Early on it says \"Too early to tell\".", h:"report-card"},
+  styles:    {t:"Trading styles", x:"The rules the bot uses to pick stocks. Click a style to read about it, then \"Use\" to switch. Stocks you own keep their stops.", h:"styles"},
+  owned:     {t:"What you own", x:"Each bar runs from the safety stop (left) to the profit target (right). The dot is today's price. Click a name for details, news and notes.", h:"what-you-own"},
+  waiting:   {t:"Buy orders waiting", x:"The bot offered to buy at a set price that hasn't been reached yet. If it doesn't fill within 60 minutes, the order is cancelled.", h:"rules"},
+  finished:  {t:"Finished trades", x:"Stocks bought and then sold: the result, why it sold (target, stop or by you) and how long it was held. Add notes to learn from each one.", h:"finished"},
+  orders:    {t:"Orders the bot placed", x:"Every order with the reason the bot placed it. You can download the list for Excel.", h:"finished"},
+  activity:  {t:"What the bot is doing", x:"Every check, buy and sale explained in plain English, newest first. \"Nothing worth buying\" is normal: it waits for good setups.", h:"activity"},
+  health:    {t:"Health check", x:"Checks the connection to Alpaca, that every stock has a safety stop, that the bot is checking on time, and more.", h:"health"},
+  fixstop:   {t:"Missing safety stop", x:"This adds a safety stop and profit target to a stock that has none. Nothing is placed until you confirm.", h:"safety-stop-fix"},
+  settings:  {t:"Settings", x:"Limits the bot always keeps, the stocks it looks at, and computer options. Press Save limits after changing the sliders.", h:"settings"},
+  s_risk:    {t:"Risk per trade", x:"The most one trade can lose if its safety stop is hit. At 1% on a $100,000 account, that's about $1,000.", h:"limits"},
+  s_pos:     {t:"Most stocks owned at once", x:"Fewer stocks means less to watch; more spreads the risk. Waiting buy orders count too.", h:"limits"},
+  s_day:     {t:"Most new buys per day", x:"Stops the bot from buying too much in a single day.", h:"limits"},
+  s_check:   {t:"How often to check", x:"Only how often the bot looks for new buys. Your safety stops are watched by Alpaca every second either way.", h:"limits"},
+  s_sec:     {t:"Most from one industry", x:"Stocks in the same industry tend to rise and fall together, so this spreads the risk.", h:"limits"},
+  s_loss:    {t:"Stop buying after a bad day", x:"If the account falls this much in one day, no new buys until tomorrow.", h:"limits"},
+  s_skip:    {t:"Skip these stocks", x:"Tickers the bot should leave alone, for example just before an earnings report.", h:"limits"},
+  s_computer:{t:"Computer & alerts", x:"Pop-up alerts, keeping Windows awake while the bot runs, and starting the bot with Windows.", h:"computer"},
+  s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
+  s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
+  s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at Alpaca.", h:"computer"},
+  s_reset:   {t:"Start over", x:"Walks you through resetting your practice account on Alpaca's website and connecting the new keys.", h:"reset"},
+};
+function makeIb(key, corner){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ib" + (corner ? " corner" : ""); b.dataset.tipkey = key;
+  b.setAttribute("aria-label", "What is " + (TIPS[key] ? TIPS[key].t : "this") + "?");
+  b.textContent = "ⓘ"; return b;
+}
+function tipify(){
+  document.querySelectorAll("[data-tip]").forEach(el => {
+    if (el.querySelector(":scope > .ib")) return;
+    const first = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()) || el.firstChild;
+    el.insertBefore(makeIb(el.dataset.tip), first ? first.nextSibling : null);
+  });
+  document.querySelectorAll("[data-tip-corner]").forEach(el => {
+    if (!el.querySelector(":scope > .ib")) el.appendChild(makeIb(el.dataset.tipCorner, true));
+  });
+}
+let tipPop = null, tipFrom = null;
+function closeTip(){ if (tipPop) { tipPop.remove(); tipPop = null; } if (tipFrom) { tipFrom.classList.remove("on"); tipFrom = null; } }
+function placeTip(){
+  if (!tipPop || !tipFrom) return;
+  const r = tipFrom.getBoundingClientRect();
+  if (!r.width || r.bottom < 0 || r.top > innerHeight) { closeTip(); return; }
+  const w = tipPop.offsetWidth, hgt = tipPop.offsetHeight;
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
+  let top = r.bottom + 8; if (top + hgt > innerHeight - 12) top = Math.max(12, r.top - hgt - 8);
+  tipPop.style.left = left + "px"; tipPop.style.top = top + "px";
+}
+function openTip(btn){
+  const k = btn.dataset.tipkey, tip = TIPS[k]; if (!tip) return;
+  if (tipFrom === btn) { closeTip(); return; }
+  closeTip();
+  tipPop = document.createElement("div"); tipPop.className = "tippop"; tipPop.setAttribute("role", "dialog");
+  tipPop.innerHTML = `<button class="x" aria-label="Close">×</button><b>${esc(tip.t)}</b><p>${esc(tip.x)}</p><a href="/help#${tip.h}" target="_blank" rel="noopener">Learn more in the Help guide →</a>`;
+  document.body.appendChild(tipPop);
+  tipFrom = btn; btn.classList.add("on");
+  placeTip();
+  tipPop.querySelector(".x").onclick = closeTip;
+  tipPop.querySelector(".x").focus({preventScroll: true});
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".ib[data-tipkey]");
+  if (b) { e.preventDefault(); e.stopPropagation(); openTip(b); return; }
+  if (tipPop && !tipPop.contains(e.target)) closeTip();
+  const hm = $("helpMenu");
+  if (!hm.hidden && !e.target.closest(".helpwrap")) { hm.hidden = true; $("helpBtn").setAttribute("aria-expanded", "false"); }
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeTip(); $("helpMenu").hidden = true; } });
+addEventListener("scroll", placeTip, true); addEventListener("resize", placeTip);
+new MutationObserver(() => tipify()).observe(document.body, {childList: true, subtree: true});
+tipify();
+
+// help menu
+$("helpBtn").onclick = () => { const m = $("helpMenu"); m.hidden = !m.hidden; $("helpBtn").setAttribute("aria-expanded", String(!m.hidden)); };
+$("hmTour").onclick = () => { $("helpMenu").hidden = true; openTour(); };
+$("hmLearn").onclick = () => { $("helpMenu").hidden = true; $("openLearn").click(); };
+function showTipHint(){
+  if (document.querySelector(".tiphint")) return;
+  const d = document.createElement("div"); d.className = "tiphint";
+  d.innerHTML = `<span>💡 Click any <b>ⓘ</b> on the page to learn what it does. The full guide is under <b>? Help</b>.</span><button>Got it</button>`;
+  document.body.appendChild(d);
+  const bye = () => d.remove(); d.querySelector("button").onclick = bye; setTimeout(bye, 15000);
+}
+
+
+// controls
+$("toggleBtn").onclick = () => { if (!S.running) startScanHold(); post(S.running ? "/api/stop" : "/api/start").catch(e => alert(e.message)); };
+$("checkBtn").onclick = () => (startScanHold(), post("/api/check")).catch(e => alert(e.message));
+$("modeSwitch").onclick = () => {
+  if (!S.settings.watch_only) return post("/api/settings", {watch_only:true});
+  if (confirm(`Let the bot place practice (paper) orders by itself?\n\nEach trade risks at most ${S.settings.risk_per_trade_pct}% of the account, and every order comes with a safety stop and a profit target. You can switch back any time.`))
+    post("/api/settings", {watch_only:false});
+};
+
+// settings drawer
+const fields = [["fSec","oSec","max_per_sector",v=>v],["fRisk","oRisk","risk_per_trade_pct",v=>v+"%"],["fPos","oPos","max_open_positions",v=>v],["fDay","oDay","max_new_entries_per_day",v=>v],["fLoss","oLoss","daily_loss_limit_pct",v=>v+"%"]];
+function openDrawer(o){ $("drawer").classList.toggle("open", o); $("scrim").classList.toggle("open", o); }
+$("openSettings").onclick = () => {
+  for (const [f,o,k,fmt] of fields) { const el = $(f); el.min = S.limits[k].min; el.max = S.limits[k].max; el.value = S.settings[k]; $(o).textContent = fmt(el.value);
+    el.oninput = () => $(o).textContent = fmt(el.value); }
+  draftBlack = [...S.settings.earnings_blackout]; drawChips();
+  draftCheck = S.settings.check_every_min; drawCheck(); renderWatchlist(); $("wlResult").innerHTML = ""; openDrawer(true);
+};
+$("closeSettings").onclick = () => openDrawer(false);
+$("scrim").onclick = () => { openDrawer(false); closeStock(); $("learn").classList.remove("open"); };
+let draftCheck = 30;
+function drawCheck(){ $("fCheck").querySelectorAll("button").forEach(b => { const on = +b.dataset.v === draftCheck; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); b.onclick = () => { draftCheck = +b.dataset.v; drawCheck(); }; }); }
+function drawChips(){ $("chips").innerHTML = draftBlack.map((t,i) => `<span class="chip">${esc(t)}<button data-i="${i}" aria-label="Remove ${esc(t)}">×</button></span>`).join("");
+  $("chips").querySelectorAll("button").forEach(b => b.onclick = () => { draftBlack.splice(+b.dataset.i,1); drawChips(); }); }
+$("fBlack").onkeydown = e => { if (e.key === "Enter" || e.key === ",") { e.preventDefault();
+  const t = e.target.value.trim().toUpperCase().replace(/[^A-Z.]/g,""); if (t && !draftBlack.includes(t)) draftBlack.push(t); e.target.value = ""; drawChips(); } };
+$("saveSettings").onclick = async () => {
+  const body = {earnings_blackout: draftBlack, check_every_min: draftCheck}; for (const [f,,k] of fields) body[k] = +$(f).value;
+  try { await post("/api/settings", body); openDrawer(false); } catch (e) { alert(e.message); }
+};
+
+// fix a missing safety stop
+let fixSym = null;
+async function openFix(sym){
+  fixSym = sym; $("fixModal").classList.add("open"); $("fixErr").textContent = ""; $("fixGo").disabled = true;
+  $("fixTitle").textContent = `Protect your ${sym} shares`; $("fixBody").textContent = "Working out a safe level…";
+  try {
+    const p = await post("/api/protect/preview", {symbol:sym});
+    $("fixBody").innerHTML = `<p style="margin:0">This adds a <b>safety stop</b>: if ${esc(sym)} falls to the stop price, Alpaca automatically sells all ${p.qty} shares, so a bad drop can't keep going. It also sets a <b>profit target</b> that sells if the price rises. Whichever happens first cancels the other.</p>
+      <div class="plan num">
+        <div><span>Price now</span><b>${money(p.price,2)}</b></div>
+        <div><span>Safety stop</span><b>${money(p.stop,2)} (${pct(p.stop_pct)})</b></div>
+        <div><span>Profit target</span><b>${money(p.target,2)} (${pct(p.target_pct)})</b></div>
+        <div><span>Most you'd lose from today's price</span><b>${money(p.loss_from_now)}</b></div>
+      </div>
+      <p style="margin:0;color:var(--muted);font-size:13px">The stop sits ${S.rules.stop_atr}× ${esc(sym)}'s normal daily move (${money(p.atr,2)}) below the lower of your purchase price and today's price. If the price falls quickly or opens lower, the sale can fill a little below the stop.</p>`;
+    $("fixGo").disabled = false;
+  } catch (e) { $("fixBody").textContent = ""; $("fixErr").textContent = e.message; }
+}
+$("fixCancel").onclick = () => $("fixModal").classList.remove("open");
+$("fixGo").onclick = async () => {
+  $("fixGo").disabled = true; $("fixGo").textContent = "Adding…";
+  try { await post("/api/protect", {symbol:fixSym}); $("fixModal").classList.remove("open"); }
+  catch (e) { $("fixErr").textContent = e.message; $("fixGo").disabled = false; }
+  finally { $("fixGo").textContent = "Add protection"; }
+};
+
+// connect
+$("kSave").onclick = async () => {
+  $("kErr").textContent = ""; $("kSave").disabled = true; $("kSave").textContent = "Connecting…";
+  try { await post("/api/keys", {key:$("kKey").value, secret:$("kSecret").value}); $("kSecret").value = ""; }
+  catch (e) { $("kErr").textContent = e.message; }
+  finally { $("kSave").disabled = false; $("kSave").textContent = "Connect"; }
+};
+
+async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 : 5000); }
+loop(); setInterval(tickNext, 1000);
+</script>
+</body>
+</html>

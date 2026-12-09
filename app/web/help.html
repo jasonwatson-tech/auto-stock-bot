@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Stock Bot – Help guide</title>
+<link rel="icon" href="/icon.ico">
+<style>
+  :root{--bg:#f4f2ee;--card:#fff;--ink:#1c2230;--muted:#6b7280;--line:#e7e3dc;--green:#17845a;--green-soft:#e4f3ec;
+        --red:#c23b2a;--red-soft:#fbe9e6;--amber:#b7791f;--amber-soft:#fdf3e1;--blue:#2f5fd0;--blue-soft:#e8eefc}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Segoe UI",system-ui,-apple-system,sans-serif}
+  .wrap{display:grid;grid-template-columns:270px 1fr;gap:28px;max-width:1180px;margin:0 auto;padding:24px}
+  nav{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(28,34,48,.06),0 4px 16px rgba(28,34,48,.05)}
+  nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;margin-bottom:12px}
+  nav .logo{width:32px;height:32px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+  nav input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;margin-bottom:10px}
+  nav a{display:block;color:var(--ink);text-decoration:none;font-size:14px;padding:4px 8px;border-radius:7px}
+  nav a:hover{background:#f1efea}
+  nav a.sub{padding-left:22px;color:var(--muted);font-size:13.5px}
+  nav .back{display:block;margin-top:12px;padding:9px 12px;background:var(--green);color:#fff;border-radius:10px;text-align:center;font-weight:600}
+  nav .back:hover{background:#13724d}
+  main{min-width:0}
+  section.card{background:var(--card);border-radius:16px;padding:26px 30px;margin-bottom:18px;box-shadow:0 1px 2px rgba(28,34,48,.06),0 4px 16px rgba(28,34,48,.05);scroll-margin-top:16px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+  h2{font-size:22px;margin:0 0 10px;letter-spacing:-.01em}
+  h3{font-size:17px;margin:22px 0 6px;scroll-margin-top:16px}
+  p{margin:8px 0} ul,ol{margin:8px 0;padding-left:22px} li{margin:4px 0}
+  .lead{font-size:17.5px;color:#3d4454}
+  .tip,.warn,.note{border-radius:12px;padding:12px 16px;margin:12px 0;font-size:15px}
+  .tip{background:var(--green-soft)} .warn{background:var(--amber-soft)} .note{background:var(--blue-soft)}
+  .tip b:first-child,.warn b:first-child,.note b:first-child{margin-right:4px}
+  kbd,.ui{display:inline-block;background:#f1efea;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;padding:0 7px;font:600 14px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+  th{text-align:left;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  dl dt{font-weight:700;margin-top:12px} dl dd{margin:2px 0 0 0;color:#3d4454}
+  details{border-bottom:1px solid var(--line);padding:4px 0}
+  details summary{cursor:pointer;font-weight:650;padding:8px 0;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"▸ ";color:var(--muted)} details[open] summary::before{content:"▾ "}
+  a{color:var(--blue)}
+  .hidden{display:none!important}
+  mark{background:#fff3b0;border-radius:3px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}}
+  @media print{body{background:#fff}.wrap{display:block}nav{display:none}section.card{box-shadow:none;border:1px solid var(--line);break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Contents">
+  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span>Help guide</div>
+  <input type="search" id="q" placeholder="Search the guide…" aria-label="Search the guide">
+  <a href="#start">Getting started</a>
+  <a class="sub" href="#practice-money">Practice money</a>
+  <a class="sub" href="#first-steps">Your first 5 minutes</a>
+  <a href="#screen">The main screen</a>
+  <a class="sub" href="#top-bar">Top bar &amp; buttons</a>
+  <a class="sub" href="#health">Health light</a>
+  <a class="sub" href="#scan">Live scan</a>
+  <a class="sub" href="#weather">Market weather &amp; holidays</a>
+  <a class="sub" href="#today">How you're doing</a>
+  <a class="sub" href="#cards">Account cards</a>
+  <a class="sub" href="#chart">Account chart</a>
+  <a class="sub" href="#report-card">Report card</a>
+  <a class="sub" href="#activity">What the bot is doing</a>
+  <a href="#stocks">Your stocks</a>
+  <a class="sub" href="#what-you-own">What you own</a>
+  <a class="sub" href="#stock-details">Stock details</a>
+  <a class="sub" href="#selling">Selling</a>
+  <a class="sub" href="#safety-stop-fix">Missing safety stop</a>
+  <a class="sub" href="#journal">Notes (journal)</a>
+  <a class="sub" href="#finished">Finished trades</a>
+  <a href="#decides">How the bot decides</a>
+  <a class="sub" href="#styles">Trading styles</a>
+  <a class="sub" href="#rules">Safety rules</a>
+  <a href="#settings">Settings explained</a>
+  <a class="sub" href="#limits">Limits</a>
+  <a class="sub" href="#watchlist">Watchlist</a>
+  <a class="sub" href="#extra-safety">Extra safety</a>
+  <a class="sub" href="#computer">Computer &amp; alerts</a>
+  <a class="sub" href="#updates">New versions</a>
+  <a class="sub" href="#reset">Start over</a>
+  <a href="#faq">Questions &amp; answers</a>
+  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#glossary">Glossary</a>
+  <a class="back" href="/">← Back to the dashboard</a>
+</nav>
+
+<main>
+<section class="card" id="start">
+  <h1>Auto Stock Bot help guide</h1>
+  <p class="lead">Auto Stock Bot buys and sells stocks for you, following a careful set of rules, and explains everything it does in plain English.</p>
+  <div class="note"><b>Tip:</b> In the dashboard, click any <span class="ui">ⓘ</span> to learn what that part does. Each one links to the matching section of this guide.</div>
+
+  <h3 id="practice-money">It uses practice money</h3>
+  <p>The bot is connected to an <b>Alpaca paper account</b>. The prices are real, but the money is pretend, so nothing you do here can lose real money. The bot is locked to paper trading and refuses keys for a real-money account.</p>
+  <p>That makes it a safe way to learn how stocks move, how a trading plan behaves over time, and how it feels to win and lose.</p>
+
+  <h3 id="first-steps">Your first 5 minutes</h3>
+  <ol>
+    <li><b>Connect your account.</b> The first time, the app asks for your two Alpaca <b>paper</b> keys. Get them at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>: make sure the top left says <b>Paper</b>, then on the Home page find <b>API Keys</b> and click <b>Generate New Keys</b>. The first key starts with <b>PK</b>.</li>
+    <li><b>Leave "Place practice trades" off</b> for now. In this <b>Watch only</b> mode the bot shows what it <i>would</i> buy, without buying anything.</li>
+    <li><b>Press <span class="ui">Start</span>.</b> The bot checks the market every 30 minutes while it's open (8:30 AM–3:00 PM Central, weekdays).</li>
+    <li><b>Read <span class="ui">What the bot is doing</span></b> on the right. Every check is explained there.</li>
+    <li>When you're comfortable, <b>turn on <span class="ui">Place practice trades</span></b>, and the bot will buy and sell by itself.</li>
+  </ol>
+  <div class="tip"><b>Good to know:</b> most checks end with "nothing worth buying". That's normal. A careful bot waits for the right moment.</div>
+</section>
+
+<section class="card" id="screen">
+  <h2>The main screen</h2>
+
+  <h3 id="top-bar">Top bar and buttons</h3>
+  <table>
+    <tr><th>What you see</th><th>What it means</th></tr>
+    <tr><td><b>Running / Stopped</b></td><td>Whether the bot is checking the market. A green dot means running. "Next check in 12 min" shows when it will look again.</td></tr>
+    <tr><td><span class="ui">Place practice trades</span> switch</td><td><b>Off</b> = Watch only: it reports what it would buy but places no orders. <b>On</b> = it places practice orders by itself. It asks you to confirm before turning on.</td></tr>
+    <tr><td><span class="ui">Check now</span></td><td>Runs a check right away instead of waiting for the next one.</td></tr>
+    <tr><td><span class="ui">Start</span> / <span class="ui">Stop</span></td><td>Starts or stops the checks. Stopping never removes safety stops already placed. Stocks you own stay protected.</td></tr>
+    <tr><td>Mode label (top right)</td><td>Always shows the current mode: "👀 Watch only: no orders" or "✅ Placing practice trades".</td></tr>
+    <tr><td><span class="ui">📘 Learn</span></td><td>Short lessons about stocks and trading.</td></tr>
+    <tr><td><span class="ui">? Help</span></td><td>The quick tour, this guide, and the lessons.</td></tr>
+    <tr><td><span class="ui">↻ Restart</span></td><td>Closes the app and opens it again by itself (about 10 seconds), then reloads the page. Use it after an update, or if something looks stuck. If the bot was running, it starts running again.</td></tr>
+    <tr><td><span class="ui">⚙ Settings</span></td><td>Limits, the watchlist, safety options, computer options, shut down and reset. See <a href="#settings">Settings explained</a>.</td></tr>
+  </table>
+
+  <h3 id="health">The health light ("All good")</h3>
+  <p>A small dot at the top: <b>green</b> means all good, <b>yellow</b> means something to look at, <b>red</b> means something needs attention. Click it to see the list. It checks:</p>
+  <ul>
+    <li>the connection to Alpaca;</li>
+    <li>that every stock you own has a safety stop;</li>
+    <li>that the bot has checked the market recently;</li>
+    <li>whether the computer was asleep;</li>
+    <li>earnings reports coming up for stocks you own;</li>
+    <li>whether another bot is running.</li>
+  </ul>
+  <p>Some warnings clear up by themselves, like a short internet drop or the computer waking from sleep. They stay listed under <b>Earlier (last 24 hours)</b> in the same window, so you can still read them. Until you open the window, the light says "All good · 1 earlier".</p>
+
+  <h3 id="scan">Live scan</h3>
+  <p>Shows the bot at work. The little radar turns while the bot is running, and a bar counts down to its next look.</p>
+  <ul>
+    <li><b>During a check</b>, you'll see each step (checking your account, downloading prices, checking the overall market, looking at each stock, placing orders), and the stocks light up one by one.</li>
+    <li><b>After a check</b>, each stock is colored by what the bot decided: <b style="color:var(--green)">green</b> = worth buying, <b style="color:var(--blue)">blue</b> = you already own it, <b style="color:var(--amber)">amber</b> = waiting (sold recently, earnings soon, or on your skip list), gray = not today. Hover a stock to see the reason in a few words, or click it for details.</li>
+    <li>If the bot didn't look at stocks this time (for example, outside buying hours or when the market is in a downtrend), it says why.</li>
+  </ul>
+  <p>When the bot buys or sells, a message pops up at the top of the page. A sale at the profit target gets a little confetti.</p>
+
+  <h3 id="weather">Market weather and holidays</h3>
+  <p>A one-line summary of how the overall market (the S&amp;P 500) is behaving:</p>
+  <table>
+    <tr><td>☀️ <b>Calm and rising</b></td><td>Rising steadily with normal day-to-day moves. Good conditions for the bot.</td></tr>
+    <tr><td>🌤 <b>Rising, but slipping lately</b></td><td>Still in a long-term uptrend but dipping recently. Dips are what the Careful dip buyer looks for.</td></tr>
+    <tr><td>🌧 <b>Very bumpy</b></td><td>Big swings from day to day. Safety stops get hit more often.</td></tr>
+    <tr><td>⛈ <b>Downtrend</b></td><td>Below its average of the past 200 days. The bot makes <b>no new buys</b> until the market recovers.</td></tr>
+  </table>
+  <p>Below the weather you'll see upcoming <b>market holidays</b> (market closed all day) and <b>half days</b> (closes early at 12:00 PM Central). On half days the bot stops buying an hour before the early close.</p>
+
+  <h3 id="today">How you're doing</h3>
+  <p>Four boxes under the account cards: how much your account moved, how the S&amp;P 500 did over the same time (and whether you're ahead or behind it), how many stocks the bot bought, and the profit or loss from what it sold, with how many sales won and lost. Switch between <span class="ui">Today</span>, <span class="ui">This week</span>, <span class="ui">This month</span> and <span class="ui">This year</span> (since January 1). The app remembers your choice. If the account is newer than the period you picked, the numbers start from the day the account started, and the S&amp;P 500 is measured from that day too, so the comparison stays fair. When the market closes, the bot also posts the day's summary in the activity list (and as a pop-up, if alerts are on).</p>
+
+  <h3 id="cards">Account cards</h3>
+  <dl>
+    <dt>Account value</dt><dd>Everything together: cash plus the current value of your stocks.</dd>
+    <dt>Today</dt><dd>How much the account has gone up or down since yesterday's close.</dd>
+    <dt>Cash</dt><dd>Money that isn't in any stock. Buy orders that are still waiting will use some of it. (Alpaca's "Buying power" is much higher because it includes money Alpaca would lend you. The bot never borrows.)</dd>
+    <dt>Money at risk</dt><dd>Roughly what you'd lose if <i>every</i> safety stop were hit at once. The bar shows it against the limit (3% of the account). The bot won't buy more if a new trade would go over it.</dd>
+  </dl>
+
+  <h3 id="chart">Account value chart</h3>
+  <p>The solid line is your account since it started. The <b>dashed blue line</b> is what the same money would be worth if you had simply bought the S&amp;P 500 and held it. Below the chart, a sentence tells you whether you're ahead or behind that.</p>
+  <div class="tip"><b>Why compare?</b> Buying the S&amp;P 500 and doing nothing is the easiest strategy there is. A bot is only worth it if, over many months, it beats that line or gets similar results with smaller drops.</div>
+
+  <h3 id="report-card">Report card</h3>
+  <p>Compares how the bot is <i>really</i> doing with (1) a 3-year test of your current trading style, redone each day, and (2) the S&amp;P 500 over the same time. It gives a plain verdict:</p>
+  <ul>
+    <li><b>Too early to tell</b>: fewer than about 30 days or fewer than 5 finished trades. Early results are mostly luck.</li>
+    <li><b>On track</b>: winning about as often as the test, and not far behind the S&amp;P 500.</li>
+    <li><b>Doing better than expected</b>: ahead of the S&amp;P 500 and winning as often as the test.</li>
+    <li><b>Doing worse than expected</b>: well behind the S&amp;P 500, or winning far less often than the test.</li>
+    <li><b>Mixed results</b>: somewhere in between.</li>
+  </ul>
+
+  <h3 id="activity">What the bot is doing</h3>
+  <p>Every check, purchase, sale and change, explained in plain English, newest first. When several checks in a row find nothing, they're combined into one line ("Same result 4 checks in a row"). Click a stock name in this list to see its details.</p>
+</section>
+
+<section class="card" id="stocks">
+  <h2>Your stocks</h2>
+
+  <h3 id="what-you-own">What you own</h3>
+  <p>One card per stock you own. The bar runs from the <b style="color:var(--red)">safety stop</b> (left) to the <b style="color:var(--green)">profit target</b> (right). The <b>dot</b> is today's price, and the thin line is where you bought. The closer the dot gets to the right end, the closer the stock is to selling for a profit.</p>
+  <p>Each card also shows the <b>industry</b> (for example "Healthcare"), an <b>Earnings in X days</b> label when a report is coming up, a <span class="ui">Sell now</span> button, and your note.</p>
+
+  <h3 id="stock-details">Stock details</h3>
+  <p>Click any stock name anywhere in the app (it has a dotted underline). A panel opens with:</p>
+  <ul>
+    <li>what the company does, in one line;</li>
+    <li>today's price and change, and a 3-month chart with your buy price, safety stop and target marked;</li>
+    <li>why the bot bought it, and your past trades in it;</li>
+    <li>the latest news, and a link to Yahoo Finance.</li>
+  </ul>
+
+  <h3 id="selling">Selling: Sell now and Sell everything</h3>
+  <p><span class="ui">Sell now</span> sells all your shares of one stock. First it shows the shares, the price, about how many dollars you'd get, and your gain or loss. Nothing happens until you confirm. It cancels that stock's safety stop and target, then sells at the market price. If the market is closed, the sale happens when it next opens.</p>
+  <p><span class="ui">Sell everything</span> (on the "What you own" card) cancels <b>every</b> open order, sells every stock, and <b>stops the bot</b> so it doesn't buy right back. Use it if you want a clean slate.</p>
+  <div class="warn"><b>Note:</b> while a sale is waiting for the market to open, the stock shows "Selling…" and has no safety stop. That's expected.</div>
+
+  <h3 id="safety-stop-fix">"Isn't protected": missing safety stop</h3>
+  <p>If a stock you own ever has no safety stop, you'll see a red warning with an <span class="ui">Add safety stop</span> button. It shows the plan first (a stop based on how much the stock usually moves, plus a profit target) and places it only after you confirm.</p>
+
+  <h3 id="journal">Notes (trade journal)</h3>
+  <p>Click <span class="ui">✎ Add a note</span> on a stock you own, in its details panel, or on a finished trade. Write down what you noticed: why it moved, what you learned. A note on a stock you own moves to the finished trade when it's sold. Notes stay on your computer and are included in the Excel download.</p>
+
+  <h3 id="finished">Finished trades</h3>
+  <p>Every stock that was bought and then sold in the last 90 days: the result in dollars and %, <b>why it sold</b> (hit the profit target, hit the safety stop, or sold by you), the buy and sell prices, and how many days it was held. The scorecard on top shows trades won, trades lost and total profit.</p>
+  <p><span class="ui">⬇ Download for Excel</span> saves the list as a file you can open in Excel. <b>Orders the bot placed</b> (below it) lists every order with the reason. Hover over a row to read it.</p>
+</section>
+
+<section class="card" id="decides">
+  <h2>How the bot decides</h2>
+
+  <h3 id="styles">Trading styles</h3>
+  <p>Choose one in the <b>Trading style</b> card. Click a style to read about it, then <span class="ui">Use …</span> to switch. Stocks you already own keep their safety stops and targets.</p>
+  <table>
+    <tr><th>Style</th><th>When it buys</th><th>Safety stop / target</th></tr>
+    <tr><td><b>Careful dip buyer</b> (default)</td><td>A stock that has been rising for months dips a little (1 to 4 normal days' moves below its high of the last 2 weeks), but is still above its 50-day average.</td><td>Stop 1.5× a normal day's move below. Target twice as far above.</td></tr>
+    <tr><td><b>Trend rider</b></td><td>A stock that has been rising for months climbs above its highest price of the last 4 weeks, but hasn't already run too far.</td><td>Wider stop (2× a normal day's move), bigger target (3× as far). Fewer but larger wins.</td></tr>
+    <tr><td><b>Steady funds</b></td><td>Like the dip buyer, but only for 11 broad funds (such as the S&amp;P 500 fund), never single companies.</td><td>Stop 2× a normal day's move. Target twice as far. Calmer, fewer trades.</td></tr>
+  </table>
+  <p>"A normal day's move" is the stock's <a href="#g-atr">ATR</a>. Using it means jumpy stocks get wider stops and fewer shares, so every trade risks about the same amount of money.</p>
+
+
+  <h3 id="rules">Safety rules the bot always follows</h3>
+  <ul>
+    <li><b>Every purchase gets a safety stop and a profit target</b>, held at Alpaca. They work even when your computer is off.</li>
+    <li><b>About 1% of the account at risk per trade</b> (adjustable from 0.25% to 2%; it never goes above 5%).</li>
+    <li><b>No more than 3% at risk in total</b>, and no more than 60% of the account invested.</li>
+    <li><b>No single stock worth more than 20% of the account.</b></li>
+    <li><b>At most 5 stocks at once, 3 new buys a day, and 2 per industry</b> (all adjustable).</li>
+    <li><b>No buys when the overall market is in a downtrend</b> (S&amp;P 500 below its 200-day average).</li>
+    <li><b>No chasing:</b> it skips stocks that moved more than 3% today, and won't re-buy a stock within 5 days of selling it.</li>
+    <li><b>No buys within 5 days of a company's earnings report</b> (if Extra safety is on).</li>
+    <li><b>Buys only between 8:45 AM and 2:00 PM Central</b>, never in the first 15 minutes or the last hour (an hour before an early close on half days).</li>
+    <li><b>Pauses new buys for the day</b> if the account falls 2% (adjustable).</li>
+    <li>Unfilled buy orders are cancelled after 60 minutes, so it never chases a price.</li>
+    <li>It never moves a safety stop down. With <a href="#extra-safety">Lock in gains</a> on, it can only move one up.</li>
+  </ul>
+</section>
+
+<section class="card" id="settings">
+  <h2>Settings explained</h2>
+
+  <h3 id="limits">Limits</h3>
+  <table>
+    <tr><th>Setting</th><th>What it does</th><th>Range (default)</th></tr>
+    <tr><td>Risk per trade</td><td>The most one trade can lose if its stop is hit, as a share of the account.</td><td>0.25–2% (1%)</td></tr>
+    <tr><td>Most stocks owned at once</td><td>Includes buy orders still waiting to fill.</td><td>1–8 (5)</td></tr>
+    <tr><td>Most new buys per day</td><td>Daily cap on purchases.</td><td>1–5 (3)</td></tr>
+    <tr><td>How often to check the market</td><td>Only affects how often it looks for buys. Safety stops are watched by Alpaca every second either way.</td><td>15 min / 30 min / 1 hour (30 min)</td></tr>
+    <tr><td>Most stocks from one industry</td><td>Spreads risk across industries.</td><td>1–5 (2)</td></tr>
+    <tr><td>Stop buying after a bad day</td><td>No new buys for the rest of the day once the account is down this much.</td><td>0.5–5% (2%)</td></tr>
+    <tr><td>Skip these stocks</td><td>Tickers to skip by hand (for example, before an earnings report you know about).</td><td>Your list</td></tr>
+  </table>
+  <p>Press <span class="ui">Save limits</span> after changing these.</p>
+
+  <h3 id="watchlist">Stocks the bot looks at (watchlist)</h3>
+  <p>The list of about 50 large companies and funds the bot considers. Click <b>×</b> to remove one. To add one, type its ticker and press <span class="ui">Check</span>. The bot refuses stocks that are too risky (penny stocks, tiny over-the-counter companies, rarely traded stocks) and warns about very jumpy ones. Stocks you added show in blue. <b>Reset to the original list</b> undoes your changes.</p>
+
+  <h3 id="extra-safety">Extra safety</h3>
+  <dl>
+    <dt>Skip stocks with earnings coming up (on by default)</dt>
+    <dd>Checks Nasdaq's earnings calendar and won't buy a stock within 5 days of its report, because prices can jump right past a safety stop on earnings news.</dd>
+    <dt>Lock in gains (off by default)</dt>
+    <dd>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid. From then on the trade can't turn into a loss (except for an overnight gap).</dd>
+  </dl>
+
+  <h3 id="computer">Computer and alerts</h3>
+  <dl>
+    <dt>Pop-up alerts</dt><dd>A Windows notification when the bot buys or sells, a stock needs a stop, and at the close. Keep the dashboard tab open (it can be minimized). The browser asks once for permission.</dd>
+    <dt>Keep the computer awake (on by default)</dt><dd>While the bot runs, Windows won't go to sleep. The screen can still turn off. Closing a laptop lid may still put it to sleep, depending on your power settings.</dd>
+    <dt>Start when I turn on the computer</dt><dd>Opens quietly in the background when you sign in to Windows, and keeps going if it was running before.</dd>
+    <dt>Desktop shortcut</dt><dd>Puts an Auto Stock Bot icon on your desktop.</dd>
+    <dt>Shut down</dt><dd>The bot runs in the background, even after you close the browser. This turns it off completely. Stocks you own stay protected.</dd>
+  </dl>
+
+  <h3 id="updates">New versions</h3>
+  <p>Twice a day the app checks its GitHub page (<a href="https://github.com/jasonwatson-tech/auto-stock-bot/releases" target="_blank" rel="noopener">github.com/jasonwatson-tech/auto-stock-bot</a>) for a newer version. If there is one, a green note appears at the top of the dashboard with a <span class="ui">Download</span> button. Run the new installer the same way as the first time. Your keys, settings and trade history are kept. The app never downloads or installs anything by itself. You can turn the note off in Settings.</p>
+
+  <h3 id="reset">Start over (reset the practice account)</h3>
+  <p>Alpaca only allows resets on its own website, so the app walks you through it. The bot stops. You reset your paper account on Alpaca (pick a new starting amount) and generate new keys. Then you paste them in. The app checks they belong to the new account and saves your old order list as a file. Your old account isn't deleted. Alpaca keeps it as an inactive account.</p>
+</section>
+
+<section class="card" id="faq">
+  <h2>Questions and answers</h2>
+  <details><summary>Why isn't the bot buying anything?</summary><p>Usually for a good reason. The activity list says which one: nothing had the right setup, the overall market is in a downtrend, it's outside buying hours (8:45 AM–2:00 PM Central), it already made 3 buys today, it owns as much as the limits allow, the industry limit, or "Watch only" mode is on. Waiting is part of the plan.</p></details>
+  <details><summary>Why did it sell a stock?</summary><p>Either the price reached the <b>profit target</b> (a win) or fell to the <b>safety stop</b> (a small, planned loss), or you pressed Sell now. Finished trades shows which.</p></details>
+  <details><summary>It lost money. Is something wrong?</summary><p>Probably not. Every strategy has losing trades. The bot keeps each loss to about 1% of the account and aims for wins two to three times bigger. Judge it over months and many trades, using the <a href="#report-card">Report card</a>.</p></details>
+  <details><summary>Can I lose real money?</summary><p>No. It's an Alpaca paper (practice) account, and the bot refuses real-money keys.</p></details>
+  <details><summary>What happens if my computer is off or asleep?</summary><p>The bot can't look for new buys, but your <b>safety stops and targets still work</b>, because they're held at Alpaca. When the computer wakes up, the bot carries on. The health light tells you if the computer was asleep.</p></details>
+  <details><summary>I closed the browser. Is the bot still running?</summary><p>Yes, it runs in the background. Double-click the desktop icon to see the dashboard again. To turn it off, use Settings → Shut down.</p></details>
+  <details><summary>Why am I behind the S&amp;P 500?</summary><p>Over days or weeks that's common: the bot isn't always invested, and the market sometimes rises fast. Compare over several months. The bot's goal is similar or better results with smaller drops.</p></details>
+  <details><summary>Alpaca says my cash is much higher. Why?</summary><p>Alpaca's "Buying power" includes money it would lend you. The dashboard's <b>Cash</b> is your own money not in stocks. On Alpaca's site, "Your Portfolio" is the total account value, cash plus stocks.</p></details>
+  <details><summary>What does "held" mean on Alpaca's site?</summary><p>A safety stop waiting together with its profit target. It's active. Alpaca labels it "held" because whichever of the two fills first cancels the other.</p></details>
+  <details><summary>Can two copies of the bot run at once?</summary><p>No. Opening it again just shows the dashboard of the copy that's already running.</p></details>
+</section>
+
+<section class="card" id="troubleshooting">
+  <h2>Troubleshooting</h2>
+  <dl>
+    <dt>The desktop icon doesn't open it</dt>
+    <dd>Wait about 20 seconds. If nothing appears, open the app folder and double-click <b>Start with window (troubleshooting)</b>. It keeps a window open and shows any error. Errors are also saved in the <b>logs</b> folder (bot.log, crash.log).</dd>
+    <dt>"Can't reach Auto Stock Bot"</dt>
+    <dd>The bot was shut down or the computer restarted. Double-click the desktop icon.</dd>
+    <dt>"Can't reach Alpaca right now"</dt>
+    <dd>Check the internet connection. The bot keeps trying by itself.</dd>
+    <dt>"Another bot is already running"</dt>
+    <dd>An older copy (for example the text-window version) is open. Close it, then press Start.</dd>
+    <dt>A red "isn't protected" warning</dt>
+    <dd>Press <span class="ui">Add safety stop</span> and confirm. See <a href="#safety-stop-fix">Missing safety stop</a>.</dd>
+    <dt>"Couldn't get earnings dates from Nasdaq"</dt>
+    <dd>Nasdaq's calendar couldn't be reached. The bot uses your own skip list until it can, and tries again every few hours.</dd>
+    <dt>Pop-up alerts don't appear</dt>
+    <dd>Keep the dashboard tab open. If the browser blocked them, click the lock icon next to the web address, allow Notifications, and turn alerts on again in Settings.</dd>
+  </dl>
+</section>
+
+<section class="card" id="glossary">
+  <h2>Glossary</h2>
+  <dl>
+    <dt id="g-atr">ATR (Average True Range)</dt><dd>How much a stock usually moves in a day, averaged over 14 days. The bot uses it to set safety stops and choose how many shares to buy.</dd>
+    <dt>Backtest</dt><dd>Replaying a trading style on past prices to see how it would have done.</dd>
+    <dt>Breakout</dt><dd>When a price rises above its recent high. Trend rider buys these.</dd>
+    <dt>Dip / pullback</dt><dd>A short, small drop in a stock that has been rising overall. The Careful dip buyer buys these.</dd>
+    <dt>Downtrend / uptrend</dt><dd>Prices generally falling / rising over months. The bot uses the 50- and 200-day averages to tell.</dd>
+    <dt>Earnings report</dt><dd>A company's results, published every 3 months. Prices can jump sharply that day.</dd>
+    <dt>ETF (fund)</dt><dd>One share that holds many stocks, like SPY, which holds the 500 biggest US companies.</dd>
+    <dt>Gap</dt><dd>When a price opens far from the previous close because of overnight news. A gap can go straight past a safety stop.</dd>
+    <dt>Half day</dt><dd>A day when the market closes early, at 12:00 PM Central (for example, Christmas Eve).</dd>
+    <dt>Moving average (50-day, 200-day)</dt><dd>The average closing price over the last 50 or 200 trading days. It smooths out the daily noise.</dd>
+    <dt>Paper trading</dt><dd>Trading with pretend money at real prices.</dd>
+    <dt>Profit target</dt><dd>An order that sells automatically when the price rises to a set level.</dd>
+    <dt>R (risk unit)</dt><dd>The amount a trade risks. A +2R trade made twice what it risked; −1R means the stop was hit.</dd>
+    <dt>S&amp;P 500</dt><dd>The 500 biggest US companies, used as the yardstick for "the market".</dd>
+    <dt>Safety stop (stop-loss)</dt><dd>An order that sells automatically if the price falls to a set level, keeping a loss small.</dd>
+    <dt>Ticker</dt><dd>A stock's short code, like AAPL for Apple.</dd>
+    <dt>Watchlist</dt><dd>The list of stocks the bot looks at.</dd>
+  </dl>
+</section>
+<p style="text-align:center;color:var(--muted);font-size:13px">Auto Stock Bot uses practice money only. Nothing in this guide is advice to buy or sell any stock.</p>
+</main>
+</div>
+<script>
+// simple search: hide sections and rows that don't match, highlight matches
+const q = document.getElementById("q");
+const blocks = [...document.querySelectorAll("main section.card")];
+const original = new Map(blocks.map(b => [b, b.innerHTML]));
+q.addEventListener("input", () => {
+  const term = q.value.trim().toLowerCase();
+  blocks.forEach(b => {
+    b.innerHTML = original.get(b);
+    if (!term) { b.classList.remove("hidden"); return; }
+    const hit = b.textContent.toLowerCase().includes(term);
+    b.classList.toggle("hidden", !hit);
+    if (hit) {
+      b.querySelectorAll("details").forEach(d => { if (d.textContent.toLowerCase().includes(term)) d.open = true; });
+      const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+      nodes.forEach(n => {
+        const i = n.nodeValue.toLowerCase().indexOf(term);
+        if (i < 0 || n.parentNode.closest("mark")) return;
+        const m = document.createElement("mark");
+        const after = n.splitText(i); after.splitText(term.length);
+        m.appendChild(after.cloneNode(true)); after.parentNode.replaceChild(m, after);
+      });
+    }
+  });
+});
+// open the answer you were sent to
+if (location.hash) { const t = document.querySelector(location.hash); if (t && t.tagName === "DETAILS") t.open = true; }
+</script>
+</body>
+</html>
