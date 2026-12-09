@@ -1,0 +1,20 @@
+# Private to each computer: never upload these
+.env
+app/.env
+settings.json
+journal.json
+notices.json
+expectations.json
+logs/
+*.log
+*.csv
+*.bak
+
+# Python leftovers
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Built installers go on the Releases page, not in the code
+*.zip
+python/
