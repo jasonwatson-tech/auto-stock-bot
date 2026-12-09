@@ -29,6 +29,15 @@ Auto Stock Bot buys and sells US stocks for you, following a careful set of rule
 > [!IMPORTANT]
 > **Practice money only. Not financial advice.** Auto Stock Bot is an educational tool. It refuses real-money keys and only works with Alpaca paper accounts. Nothing here is a recommendation to buy or sell any investment, and practice results don't guarantee anything with real money.
 
+## Watch: install and use it in 80 seconds
+
+
+
+
+https://github.com/user-attachments/assets/d6d8c5cb-1f11-4d91-be4e-0d9519f05ff8
+
+
+
 ## What you need
 
 - **A Windows 10 or 11 computer** that's online.
