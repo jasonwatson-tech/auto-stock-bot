@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big chart · __APP_NAME__</title>
+<link rel="icon" href="/icon.ico">
+<style>
+  :root{
+    --bg:#f4f2ee; --card:#fff; --ink:#1c2230; --muted:#6b7280; --line:#e7e3dc;
+    --green:#17845a; --green-soft:#e4f3ec; --red:#c23b2a; --red-soft:#fbe9e6;
+    --amber:#b7791f; --blue:#2f5fd0; --blue-soft:#e8eefc;
+    --shadow:0 1px 2px rgba(28,34,48,.06),0 4px 16px rgba(28,34,48,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+  .num{font-variant-numeric:tabular-nums}
+  .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 22px 6px}
+  .back{color:var(--muted);text-decoration:none;font-size:14px}
+  .back:hover{color:var(--ink)}
+  .title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .title b{font-size:24px;letter-spacing:-.01em}
+  .title .name{color:var(--muted);font-size:14px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title .price{font-size:22px;font-weight:650}
+  .up{color:var(--green)} .down{color:var(--red)}
+  .spacer{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+  .chip:hover{background:#faf9f7}
+  .chip.sel{background:var(--blue-soft);border-color:transparent;color:var(--blue);font-weight:600}
+  .chip small{color:var(--muted);font-weight:400}
+  input.sym{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;width:120px;text-transform:uppercase}
+  .bar2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:2px 22px 8px}
+  .live{font-size:13px;color:var(--muted)}
+  .live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9c4bb;margin-right:6px;vertical-align:1px}
+  .live.on i{background:var(--green)}
+  .card{flex:1;min-height:360px;margin:0 22px 10px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  svg{display:block;width:100%;height:100%;cursor:crosshair}
+  .tip{position:absolute;pointer-events:none;background:rgba(28,34,48,.92);color:#fff;font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;white-space:nowrap;display:none;z-index:2}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);padding:0 24px 14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{display:inline-block;width:16px;height:0;border-top:2px solid}
+  .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:30px}
+  .err{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="/" title="Back to the dashboard">← Dashboard</a>
+  <div class="title"><b id="sym">…</b><span class="name" id="name"></span><span class="price num" id="price"></span><span class="num" id="chg"></span></div>
+  <div class="spacer"></div>
+  <div class="chips" id="picks"></div>
+  <form id="symForm" class="chips" autocomplete="off"><input class="sym" id="symIn" list="wl" placeholder="Any stock" aria-label="Show another stock"><datalist id="wl"></datalist></form>
+</div>
+<div class="bar2">
+  <div class="chips" id="tfs">
+    <button class="chip" data-tf="5M">5 min</button><button class="chip" data-tf="1H">1 hour</button><button class="chip" data-tf="1D">1 day</button>
+  </div>
+  <div class="spacer"></div>
+  <span class="live" id="live"><i></i><span>…</span></span>
+</div>
+<div class="card" id="card"><svg id="svg" aria-label="Candlestick chart"></svg><div class="tip" id="tip"></div><div class="msg" id="msg">Loading prices…</div></div>
+<div class="legend" id="legend"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q = new URLSearchParams(location.search);
+let sym = (q.get("symbol") || "SPY").toUpperCase(), tf = q.get("tf") || "1D", D = null, timer = null, hoverI = null;
+const money = v => v == null ? "" : "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const C = {up: "#17845a", down: "#c23b2a", ma1: "#2f5fd0", ma2: "#b7791f", grid: "#efece6", text: "#6b7280", stop: "#c23b2a", target: "#17845a", entry: "#6b7280"};
+
+function when(t){
+  const d = new Date(t);
+  return tf === "1D" ? d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"})
+                     : d.toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+}
+
+async function load(quiet){
+  if (!quiet) { $("msg").style.display = "grid"; $("msg").className = "msg"; $("msg").textContent = "Loading prices…"; }
+  history.replaceState(null, "", `/chart?symbol=${encodeURIComponent(sym)}&tf=${tf}`);
+  document.querySelectorAll("#tfs [data-tf]").forEach(b => b.classList.toggle("sel", b.dataset.tf === tf));
+  try {
+    const r = await fetch(`/api/chart?symbol=${encodeURIComponent(sym)}&tf=${tf}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Couldn't load prices.");
+    D = j; $("msg").style.display = "none"; header(); draw();
+  } catch (e) {
+    if (!quiet || !D) { D = null; $("svg").innerHTML = ""; $("msg").style.display = "grid"; $("msg").className = "msg err"; $("msg").textContent = e.message; }
+  }
+  clearTimeout(timer);
+  timer = setTimeout(() => load(true), D && D.market_open ? 60000 : 300000);
+}
+
+function header(){
+  $("sym").textContent = D.symbol;
+  $("name").textContent = D.name && D.name !== D.symbol ? D.name : "";
+  document.title = `${D.symbol} · Big chart`;
+  $("price").textContent = money(D.last);
+  const base = tf === "1D" ? D.prev_close : D.bars[0] && D.bars[0].o;
+  if (base) {
+    const ch = (D.last / base - 1) * 100;
+    $("chg").className = "num " + (ch >= 0 ? "up" : "down");
+    $("chg").textContent = `${ch >= 0 ? "+" : ""}${ch.toFixed(2)}% ${tf === "1D" ? "today" : "in this view"}`;
+  } else $("chg").textContent = "";
+  $("live").className = "live" + (D.market_open ? " on" : "");
+  $("live").lastChild.textContent = D.market_open ? "Market open · updates every minute" : "Market closed";
+  const owned = D.picks.owned || [];
+  const list = [...owned, ...["SPY"].filter(s => !owned.includes(s))];
+  if (!list.includes(D.symbol)) list.push(D.symbol);
+  $("picks").innerHTML = list.map(s => `<button class="chip ${s === D.symbol ? "sel" : ""}" data-s="${esc(s)}">${esc(s)}${owned.includes(s) ? " <small>owned</small>" : ""}</button>`).join("");
+  $("picks").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sym = b.dataset.s; load(); });
+  $("wl").innerHTML = (D.picks.watchlist || []).map(s => `<option value="${esc(s)}">`).join("");
+  const L = [];
+  if (D.position && D.position.target) L.push(`<span><i class="sw" style="border-top:2px dashed ${C.target}"></i>Target ${money(D.position.target)}</span>`);
+  if (D.position) L.push(`<span><i class="sw" style="border-top:2px dotted ${C.entry}"></i>Bought at ${money(D.position.entry)}</span>`);
+  if (D.position && D.position.stop) L.push(`<span><i class="sw" style="border-top:2px dashed ${C.stop}"></i>Safety stop ${money(D.position.stop)}</span>`);
+  if (D.avg_labels[0]) L.push(`<span><i class="sw" style="border-color:${C.ma1}"></i>${D.avg_labels[0]}</span>`);
+  if (D.avg_labels[1]) L.push(`<span><i class="sw" style="border-color:${C.ma2}"></i>${D.avg_labels[1]}</span>`);
+  L.push(`<span><b style="color:${C.up}">▲</b> Bot bought</span><span><b style="color:${C.down}">▼</b> Bot sold</span>`);
+  L.push(`<span>Hover over a candle for its prices</span>`);
+  $("legend").innerHTML = L.join("");
+}
+
+let geo = null;
+function draw(){
+  if (!D) return;
+  const svg = $("svg"), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const B = D.bars, n = B.length, padL = 10, padR = 70, padT = 14, volH = Math.round(H * 0.14), padB = 26;
+  const priceB = H - padB - volH - 8;
+  let lo = Math.min(...B.map(b => b.l)), hi = Math.max(...B.map(b => b.h));
+  const extra = [];
+  if (D.position) [D.position.stop, D.position.target, D.position.entry].forEach(v => v && extra.push(v));
+  extra.forEach(v => { if (v > lo * 0.85 && v < hi * 1.15) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const cw = (W - padL - padR) / n, x = i => padL + i * cw + cw / 2, y = v => padT + (hi - v) / (hi - lo) * (priceB - padT);
+  const vmax = Math.max(...B.map(b => b.v || 0)) || 1;
+  let g = "";
+  const step = niceStep((hi - lo) / 6);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/><text x="${W - padR + 8}" y="${y(v) + 4}" font-size="12" fill="${C.text}">${fmtAxis(v, step)}</text>`;
+  const every = Math.max(1, Math.round(n / Math.max(2, Math.floor((W - padR) / 110))));
+  for (let i = n - 1; i >= 0; i -= every)
+    g += `<text x="${x(i)}" y="${H - 8}" font-size="12" fill="${C.text}" text-anchor="middle">${axisLabel(B[i].t)}</text>`;
+  const bw = Math.max(1, cw * 0.66);
+  B.forEach((b, i) => {
+    const col = b.c >= b.o ? C.up : C.down, top = y(Math.max(b.o, b.c)), h = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}" stroke-width="${cw > 4 ? 1.2 : 1}"/>`;
+    g += `<rect x="${x(i) - bw / 2}" y="${top}" width="${bw}" height="${h}" fill="${col}"/>`;
+    const vh = (b.v || 0) / vmax * volH;
+    g += `<rect x="${x(i) - bw / 2}" y="${H - padB - vh}" width="${bw}" height="${vh}" fill="${col}" opacity=".22"/>`;
+  });
+  [["a", C.ma1], ["b", C.ma2]].forEach(([k, c]) => {
+    const pts = B.map((b, i) => b[k] != null ? `${x(i).toFixed(1)},${y(b[k]).toFixed(1)}` : null).filter(Boolean);
+    if (pts.length > 1) g += `<polyline fill="none" stroke="${c}" stroke-width="1.6" points="${pts.join(" ")}"/>`;
+  });
+  if (D.position) {
+    const line = (v, c, dash, label) => v && v > lo && v < hi ? `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="${dash}" stroke-width="1.5"/>
+      <rect x="${W - padR + 2}" y="${y(v) - 10}" width="${padR - 4}" height="20" rx="5" fill="${c}"/><text x="${W - padR / 2}" y="${y(v) + 4}" font-size="11.5" fill="#fff" text-anchor="middle">${label}</text>` : "";
+    g += line(D.position.target, C.target, "6 4", "Target");
+    g += line(D.position.entry, C.entry, "2 4", "Bought");
+    g += line(D.position.stop, C.stop, "6 4", "Stop");
+  }
+  const times = B.map(b => +new Date(b.t)), span = tf === "1D" ? 864e5 : tf === "1H" ? 36e5 : 3e5;
+  (D.marks || []).forEach(m => {
+    const t = +new Date(m.t); let i = times.findIndex((s, k) => t >= s && (k === n - 1 || t < times[k + 1]));
+    if (i < 0 && t >= times[n - 1] && t < times[n - 1] + span * 2) i = n - 1;
+    if (i < 0) return;
+    const buy = m.side === "buy", yy = buy ? y(B[i].l) + 16 : y(B[i].h) - 6;
+    g += `<text x="${x(i)}" y="${yy}" font-size="15" fill="${buy ? C.up : C.down}" text-anchor="middle"><title>${buy ? "Bot bought" : esc(m.why)}: ${m.qty} shares at ${money(m.price)} on ${when(m.t)}</title>${buy ? "▲" : "▼"}</text>`;
+  });
+  const last = D.last || B[n - 1].c;
+  if (last > lo && last < hi) g += `<line x1="${padL}" x2="${W - padR}" y1="${y(last)}" y2="${y(last)}" stroke="${C.ma1}" stroke-width="1" opacity=".5"/>
+    <rect x="${W - padR + 2}" y="${y(last) - 10}" width="${padR - 4}" height="20" rx="5" fill="${C.ma1}"/><text x="${W - padR / 2}" y="${y(last) + 4}" font-size="11.5" fill="#fff" text-anchor="middle">${fmtAxis(last, 0.01)}</text>`;
+  g += `<line id="cx" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#9aa1ad" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.innerHTML = g;
+  geo = {padL, cw, n, W, H};
+}
+
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function fmtAxis(v, step){ return v.toLocaleString(undefined, {minimumFractionDigits: step < 1 ? 2 : 0, maximumFractionDigits: step < 1 ? 2 : 0}); }
+function axisLabel(t){ const d = new Date(t); return tf === "1D" ? d.toLocaleDateString([], {month: "short", day: "numeric"}) : tf === "1H" ? d.toLocaleDateString([], {month: "short", day: "numeric"}) : d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); }
+
+$("svg").addEventListener("mousemove", e => {
+  if (!D || !geo) return;
+  const r = $("svg").getBoundingClientRect(), mx = e.clientX - r.left;
+  const i = Math.max(0, Math.min(geo.n - 1, Math.floor((mx - geo.padL) / geo.cw)));
+  const b = D.bars[i], cx = $("cx"), tip = $("tip");
+  if (!b || !cx) return;
+  const xx = geo.padL + i * geo.cw + geo.cw / 2;
+  cx.setAttribute("x1", xx); cx.setAttribute("x2", xx); cx.setAttribute("visibility", "visible");
+  const ch = (b.c / b.o - 1) * 100;
+  tip.innerHTML = `<b>${when(b.t)}</b><br>Open ${money(b.o)} · High ${money(b.h)}<br>Low ${money(b.l)} · Close ${money(b.c)} <span style="color:${ch >= 0 ? "#7fd8ad" : "#ffab9f"}">(${ch >= 0 ? "+" : ""}${ch.toFixed(2)}%)</span>${b.v ? `<br>Shares traded ${Number(b.v).toLocaleString()}` : ""}`;
+  tip.style.display = "block";
+  const tw = tip.offsetWidth;
+  tip.style.left = (xx + 14 + tw > geo.W - 70 ? xx - tw - 14 : xx + 14) + "px";
+  tip.style.top = Math.max(8, e.clientY - r.top - 40) + "px";
+});
+$("svg").addEventListener("mouseleave", () => { $("tip").style.display = "none"; const cx = $("cx"); if (cx) cx.setAttribute("visibility", "hidden"); });
+document.querySelectorAll("#tfs [data-tf]").forEach(b => b.onclick = () => { tf = b.dataset.tf; load(); });
+$("symForm").onsubmit = e => { e.preventDefault(); const v = $("symIn").value.trim().toUpperCase(); if (v) { sym = v; $("symIn").value = ""; load(); } };
+$("symIn").addEventListener("change", () => { const v = $("symIn").value.trim().toUpperCase(); if (v && (D && D.picks.watchlist || []).includes(v)) { sym = v; $("symIn").value = ""; load(); } });
+let rs; window.addEventListener("resize", () => { clearTimeout(rs); rs = setTimeout(draw, 80); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(true); });
+load();
+</script>
+</body>
+</html>

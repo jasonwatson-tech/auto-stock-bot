@@ -13,6 +13,7 @@ from pathlib import Path
 
 IS_WINDOWS = os.name == "nt"
 
+EVEN_PCT = 0.25   # a trade within 0.25% of the price paid counts as break-even, not a win or a loss
 EXIT_REASONS = {
     "stop": "Hit the safety stop",
     "stop_limit": "Hit the safety stop",
@@ -62,18 +63,26 @@ def finished_trades(orders) -> list[dict]:
             "opened": opened.isoformat() if opened else None,
             "closed": o.filled_at.isoformat(),
             "days_held": max(0, (o.filled_at - opened).days) if opened else None,
+            "even": abs((o.filled_avg_price / entry - 1) * 100) < EVEN_PCT,
         })
     return out[::-1]  # newest first
 
 
+def is_even(t: dict) -> bool:
+    return abs(t.get("pl_pct") or 0) < EVEN_PCT
+
+
 def scorecard(trades: list[dict]) -> dict:
-    wins = [t for t in trades if t["pl"] > 0]
-    losses = [t for t in trades if t["pl"] <= 0]
+    even = [t for t in trades if is_even(t)]
+    wins = [t for t in trades if t["pl"] > 0 and not is_even(t)]
+    losses = [t for t in trades if t["pl"] <= 0 and not is_even(t)]
+    decided = len(wins) + len(losses)
     return {
         "count": len(trades),
         "wins": len(wins),
         "losses": len(losses),
-        "win_rate": round(len(wins) / len(trades) * 100) if trades else None,
+        "even": len(even),
+        "win_rate": round(len(wins) / decided * 100) if decided else None,
         "total": round(sum(t["pl"] for t in trades), 2),
         "avg_win": round(sum(t["pl"] for t in wins) / len(wins), 2) if wins else None,
         "avg_loss": round(sum(t["pl"] for t in losses) / len(losses), 2) if losses else None,

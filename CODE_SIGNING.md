@@ -34,7 +34,7 @@ In detail, these are the only services it talks to:
 | **Your broker** (Alpaca, Tradier, Schwab, Webull or Interactive Brokers) | Your API keys or sign-in, account and order requests | It's the service you ask the app to trade with | Don't enter keys, or uninstall the app |
 | **Nasdaq** (nasdaq.com) | A request for the public earnings calendar; no personal information | To avoid buying right before a company's earnings report | Settings → turn off "Skip stocks with earnings coming up" |
 | **ntfy.sh** (only if you turn on phone alerts) | Short alert messages (stock, what happened, amounts) to the private name shown in Settings | To send alerts to your phone | Settings → turn off "Send alerts to my phone" |
-| **Anthropic** (api.anthropic.com, only if you add your own key) | Your Anthropic key, the planned buy, the company name, earnings date and recent headlines; never your broker keys or account number | So the AI reviewer can check each buy | Settings → AI reviewer → Off, or Remove key |
+| **Anthropic** (api.anthropic.com, only if you add your own key) | Your Anthropic key; for the reviewer, the planned buy, company name, earnings date and recent headlines; for Ask Claude, your question and the bot's records (trades, holdings, rules, activity). Never your broker keys or account number | So the AI reviewer can check each buy, and Ask Claude can answer your questions | Settings → AI reviewer → Off, or Remove key |
 | **python.org** | A download request, during installation only | To download the official Python the app runs on | — |
 
 - **Where your keys are kept:** only on your computer, in a file named `.env` in the app folder.

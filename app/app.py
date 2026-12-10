@@ -52,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.10.1"
+APP_VERSION = "1.11.0"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -493,6 +493,167 @@ class Engine:
                 "model": AI.MODEL, "error": self.ai_error, "recent": list(reversed(self.ai_reviews[-12:])),
                 "blocked": sum(1 for r in self.ai_reviews if r["verdict"] == "block"),
                 "reviewed": len(self.ai_reviews)}
+
+    # ---- AI explainer: answers questions about the bot from its own records -----
+    def explain_facts(self, about=None) -> str:
+        """The bot's current facts as compact JSON for the explainer. Nothing secret (no keys, no account number)."""
+        st = self.state()
+        cut = lambda x, n=300: (str(x)[:n] if x is not None else None)
+        acct = st.get("account") or {}
+        prof = S.PROFILES.get(self.settings.get("strategy"), {})
+        facts = {
+            "now_central": datetime.now(bot.TZ).strftime("%a %b %d %Y, %I:%M %p"),
+            "broker": self.bname if self.broker else None,
+            "money": "REAL money" if self.is_real else "practice (paper) money",
+            "bot_running": st.get("running"), "mode": "Watch only (no orders)" if self.settings.get("watch_only") else "Places trades",
+            "last_check": st.get("last_check"), "next_check": st.get("next_check"),
+            "market_open": (st.get("clock") or {}).get("is_open"),
+            "trading_style": {"name": prof.get("name"), "how": prof.get("steps")},
+            "rules": {
+                "risk_per_trade_pct": C.RISK_PER_TRADE_PCT, "safety_stop": f"{C.STOP_ATR_MULTIPLE} x the stock's average daily move (ATR) below the buy price",
+                "profit_target": f"{C.REWARD_MULTIPLE} x the risk above the buy price",
+                "buys_only_between_central": f"{C.NO_ENTRY_BEFORE} and {C.NO_ENTRY_AFTER}",
+                "max_positions": C.MAX_OPEN_POSITIONS, "max_buys_per_day": C.MAX_NEW_ENTRIES_PER_DAY,
+                "max_total_risk_pct": C.MAX_TOTAL_RISK_PCT, "max_per_industry": C.MAX_PER_SECTOR,
+                "pause_after_daily_loss_pct": C.DAILY_LOSS_LIMIT_PCT,
+                "max_position_pct": C.MAX_POSITION_PCT,
+                "market_weather_rule": "No new buys while the S&P 500 (SPY) is below its 200-day average",
+                "lock_in_gains": "Once a stock rises by as much as it risked, its safety stop moves up to the price paid" if self.settings.get("lock_gains") else "off",
+                "skip_stocks_with_earnings_soon": bool(self.settings.get("auto_earnings")),
+                "ai_reviewer": self.settings.get("ai_mode", "off"),
+            },
+            "account": {k: acct.get(k) for k in ("equity", "cash", "last_equity", "buying_power")},
+            "today": st.get("summary"), "periods": st.get("periods"),
+            "market_weather": {k: (st.get("weather") or {}).get(k) for k in ("title", "text", "level")} if st.get("weather") else None,
+            "owned": [{k: p.get(k) for k in ("symbol", "qty", "avg_entry", "price", "unrealized_pl", "pl_pct", "stop", "target", "yours")}
+                      for p in st.get("positions") or []],
+            "waiting_buy_orders": st.get("waiting"),
+            "finished_trades_90_days": [{k: t.get(k) for k in ("symbol", "shares", "entry", "exit", "pl", "pl_pct", "reason", "opened", "closed", "days_held", "even")}
+                                        for t in (st.get("finished") or [])[:20]],
+            "score": st.get("score"), "report_card": cut((st.get("report") or {}).get("text"), 600) if st.get("report") else None,
+            "earnings_soon": {s: {"date": e.get("date"), "skip": e.get("skip")} for s, e in (st.get("earnings") or {}).items()},
+            "recent_activity": [{"time": a.get("time"), "what": cut(a.get("title"), 200), "detail": cut(a.get("detail"), 300)}
+                                for a in (st.get("activity") or [])[:25]],
+            "ai_reviews": [{k: r.get(k) for k in ("time", "symbol", "verdict", "reason")} for r in self.ai_reviews[-6:]],
+            "problems": [i.get("text") for i in ((st.get("health") or {}).get("items") or [])][:8],
+        }
+        sym = str((about or {}).get("symbol") or "").upper()
+        if sym and re.fullmatch(r"[A-Z][A-Z0-9.]{0,9}", sym) and self.broker:
+            try:
+                orders = [o for o in self.trades_data()["orders"] if o.symbol == sym][:25]
+                facts["about"] = {"kind": (about or {}).get("kind"), "symbol": sym, "trade_id": (about or {}).get("id"),
+                                  "orders_for_this_stock_newest_first": [{
+                                      "side": o.side, "type": o.type, "status": o.status, "qty": o.qty, "filled_qty": o.filled_qty,
+                                      "limit": o.limit_price, "stop": o.stop_price, "filled_price": o.filled_avg_price,
+                                      "submitted": o.submitted_at.isoformat() if o.submitted_at else None,
+                                      "filled": o.filled_at.isoformat() if o.filled_at else None} for o in orders],
+                                  "note": cut(self.notes.get(f"open:{sym}") or self.notes.get(f"trade:{(about or {}).get('id')}"))}
+                now = datetime.now(timezone.utc)
+                bars = self.broker.daily_bars([sym], now - timedelta(days=45), now - timedelta(minutes=16)).get(sym) or []
+                facts["about"]["daily_closes_last_20"] = [[b["t"].astimezone(bot.NY).date().isoformat(), round(b["close"], 2)] for b in bars[-20:]]
+            except Exception as ex:
+                log.info("Explainer: couldn't add details for %s: %s", sym, ex)
+        return json.dumps(facts, default=str, separators=(",", ":"))[:60000]
+
+    def ask_ai(self, question: str, about=None, history=None) -> dict:
+        key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+        if not key:
+            raise ValueError("Add your Anthropic key in Settings → AI reviewer first.")
+        q = str(question or "").strip()
+        if not q:
+            raise ValueError("Type a question first.")
+        res = AI.explain(key, q, self.explain_facts(about), history if isinstance(history, list) else [])
+        log.info("Explainer answered a question (%s tokens)", res.get("tokens"))
+        return {"answer": res["answer"]}
+
+    # ---- big chart (opens in its own tab) ----------------------------------
+    CHART_TF = {"1D": None, "1H": ("1Hour", 45), "5M": ("5Min", 6)}
+
+    def _intraday_source(self):
+        b = self.broker
+        if hasattr(b, "intraday_bars"):
+            return b
+        if hasattr(b, "backup") and b.backup():
+            return b.backup()
+        try:
+            from broker import AlpacaBroker
+            return AlpacaBroker(real=False)
+        except Exception:
+            raise ValueError("5-minute and 1-hour candles come from Alpaca's free data, and no Alpaca keys are set up. Daily candles work.") from None
+
+    def chart_data(self, symbol: str, tf: str = "1D") -> dict:
+        sym = str(symbol or "").strip().upper()
+        if not re.fullmatch(r"[A-Z][A-Z0-9.]{0,9}", sym):
+            raise ValueError("Type a stock symbol like AAPL.")
+        if not self.broker:
+            raise ValueError("Connect a broker first.")
+        tf = tf if tf in self.CHART_TF else "1D"
+        now = datetime.now(timezone.utc)
+
+        def load():
+            if hasattr(self.broker, "chart_bars"):
+                return self.broker.chart_bars(sym, tf)
+            if tf == "1D":
+                return self.broker.daily_bars([sym], now - timedelta(days=560), now - timedelta(minutes=16)).get(sym) or []
+            frame, days = self.CHART_TF[tf]
+            return self._intraday_source().intraday_bars(sym, frame, now - timedelta(days=days), now)
+        bars = self._cached(f"chart:{sym}:{tf}", 50, load)
+        if not bars:
+            raise ValueError(f"No prices found for {sym}. Check the symbol.")
+        closes = [b["close"] for b in bars]
+
+        def avg(n):
+            out, run = [], 0.0
+            for i, c in enumerate(closes):
+                run += c
+                if i >= n:
+                    run -= closes[i - n]
+                out.append(round(run / n, 4) if i >= n - 1 else None)
+            return out
+        show = {"1D": 180, "1H": 210, "5M": 234}[tf]
+        ma50, ma200 = (avg(50), avg(200)) if tf == "1D" else (avg(20), [None] * len(closes))
+        rows = [{"t": b["t"].isoformat(), "o": round(b["open"], 4), "h": round(b["high"], 4), "l": round(b["low"], 4),
+                 "c": round(b["close"], 4), "v": b.get("volume", 0), "a": ma50[i], "b": ma200[i]}
+                for i, b in enumerate(bars)][-show:]
+        first = datetime.fromisoformat(rows[0]["t"])
+        marks = []
+        try:
+            for o in self.trades_data()["orders"]:
+                if o.symbol == sym and o.filled_qty > 0 and o.filled_at and o.filled_avg_price and o.filled_at >= first:
+                    marks.append({"t": o.filled_at.isoformat(), "side": o.side, "price": round(o.filled_avg_price, 2),
+                                  "qty": o.filled_qty, "why": F.EXIT_REASONS.get(o.type, "Sold") if o.side == "sell" else "Bot bought"})
+        except Exception as ex:
+            log.info("Chart: no trade marks for %s: %s", sym, ex)
+        pos = None
+        try:
+            p = next((p for p in self._cached("live", 15, self.live_data)["positions"] if p["symbol"] == sym), None)
+            if p:
+                pos = {"qty": p["qty"], "entry": p["avg_entry"], "stop": p.get("stop"), "target": p.get("target")}
+        except Exception:
+            pass
+        try:
+            name = self._cached("asset:" + sym, 3600, lambda: self.broker.asset(sym))["name"]
+        except Exception:
+            name = sym
+        last = rows[-1]["c"]
+        try:
+            last = self.broker.latest_prices([sym]).get(sym) or last
+        except Exception:
+            pass
+        prev = None
+        if tf == "1D" and len(rows) > 1:
+            today = now.astimezone(bot.NY).date()
+            done = [r for r in rows if datetime.fromisoformat(r["t"]).astimezone(bot.NY).date() < today]
+            prev = done[-1]["c"] if done else rows[-2]["c"]
+        picks = []
+        try:
+            picks = [p["symbol"] for p in self._cached("live", 15, self.live_data)["positions"]]
+        except Exception:
+            pass
+        return {"symbol": sym, "name": name, "tf": tf, "bars": rows, "marks": marks, "position": pos,
+                "last": last, "prev_close": prev, "avg_labels": ["50-day average", "200-day average"] if tf == "1D" else ["20-candle average", None],
+                "picks": {"owned": picks, "watchlist": list(C.WATCHLIST)[:60]},
+                "market_open": bool((self._cached("live", 15, self.live_data).get("clock") or {}).get("is_open")) if self.broker else False}
 
     # ---- watching for sales and missing stops between checks -------------
     def _monitor(self):
@@ -1606,6 +1767,26 @@ class DemoBroker:
             return {"WMT": [{"t": t0 + timedelta(days=i), "open": 125.0, "high": 127.0, "low": 124.1, "close": 125.8, "volume": 1} for i in range(30)]}
         return {}
 
+    def chart_bars(self, symbol, tf):
+        """Made-up but realistic candles for the big chart in demo mode."""
+        import random
+        rng = random.Random(symbol + tf)
+        last = {"MSFT": 494.10, "XLV": 183.70, "COST": 912.40, "WMT": 125.93, "AAPL": 330, "KO": 74, "SPY": 733.5}.get(symbol, 100.0)
+        n, step = {"1D": 420, "1H": 210, "5M": 234}[tf], {"1D": timedelta(days=1), "1H": timedelta(hours=1), "5M": timedelta(minutes=5)}[tf]
+        vol = {"1D": 0.012, "1H": 0.004, "5M": 0.0015}[tf]
+        c, rows, t = 1.0, [], datetime.now(timezone.utc) - step * n
+        for _ in range(n):
+            o = c * (1 + rng.gauss(0, vol / 4))
+            c = o * (1 + rng.gauss(0.0004 if tf == "1D" else 0.0, vol))
+            h, l = max(o, c) * (1 + abs(rng.gauss(0, vol / 2))), min(o, c) * (1 - abs(rng.gauss(0, vol / 2)))
+            rows.append({"t": t, "open": o, "high": h, "low": l, "close": c, "volume": int(rng.uniform(2e5, 1e6))})
+            t += step
+        k = last / rows[-1]["close"]
+        for r in rows:
+            for f in ("open", "high", "low", "close"):
+                r[f] *= k
+        return rows
+
     def latest_prices(self, symbols):
         return {}
 
@@ -2013,6 +2194,15 @@ class Handler(BaseHTTPRequestHandler):
             q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
             ok, msg = oauth_finish(ENGINE, q)
             return self._send(200 if ok else 400, oauth_page(ok, msg), "text/html; charset=utf-8")
+        if self.path.split("?")[0] in ("/chart", "/chart.html"):
+            html = (WEB / "chart.html").read_text(encoding="utf-8").replace("__APP_NAME__", APP_NAME)
+            return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+        if self.path.startswith("/api/chart?"):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                return self._send(200, ENGINE.chart_data((q.get("symbol") or [""])[0], (q.get("tf") or ["1D"])[0]))
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
         if self.path.startswith("/api/stock?"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
@@ -2188,6 +2378,8 @@ class Handler(BaseHTTPRequestHandler):
                 e.settings["ai_mode"] = "advise"
                 save_settings(e.settings)
             e.add("settings", "AI reviewer connected", "It will give its opinion on each buy (advice only). You can let it stop buys in Settings.")
+        elif path == "/api/ai/ask":
+            return self._send(200, e.ask_ai(body.get("question"), body.get("about"), body.get("history")))
         elif path == "/api/ai/forget":
             write_env({}, ("ANTHROPIC_API_KEY",))
             e.settings["ai_mode"] = "off"

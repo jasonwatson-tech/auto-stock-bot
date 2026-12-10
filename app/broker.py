@@ -242,12 +242,26 @@ class AlpacaBroker(BaseBroker):
                 last_err = e
         raise last_err
 
-    def _bars(self, symbols, start, end, feed):
+    def intraday_bars(self, symbol, timeframe, start: datetime, end: datetime) -> list[dict]:
+        """5-minute or 1-hour candles for the big chart. IEX first (live for free accounts), then SIP."""
+        last_err = None
+        for feed in ("iex", "sip"):
+            try:
+                rows = self._bars([symbol], start, end, feed, timeframe).get(symbol) or []
+                if rows:
+                    return rows
+            except AlpacaError as e:
+                last_err = e
+        if last_err:
+            raise last_err
+        return []
+
+    def _bars(self, symbols, start, end, feed, timeframe="1Day"):
         out: dict[str, list[dict]] = {}
         token = None
         while True:
             res = self._data("/stocks/bars", {
-                "symbols": ",".join(symbols), "timeframe": "1Day",
+                "symbols": ",".join(symbols), "timeframe": timeframe,
                 "start": start.isoformat(), "end": end.isoformat(),
                 "adjustment": "all", "feed": feed, "limit": 10000, "page_token": token,
             })

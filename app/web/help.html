@@ -57,6 +57,8 @@
   <a class="sub" href="#other-brokers">Other brokers</a>
   <a class="sub" href="#real-money">Real money</a>
   <a class="sub" href="#ai-reviewer">AI reviewer</a>
+  <a class="sub" href="#ask-claude">Ask Claude</a>
+  <a class="sub" href="#big-chart">Big chart</a>
   <a class="sub" href="#phone">Phone notifications</a>
   <a class="sub" href="#first-steps">Your first 5 minutes</a>
   <a href="#screen">The main screen</a>
@@ -152,6 +154,23 @@
   </ul>
   <p><b>Setting it up:</b> sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, add a little credit under Billing (you can set a monthly limit), create an API key, and paste it in <span class="ui">⚙ Settings → AI reviewer</span>. The key is saved only on this computer. Anthropic charges your account a small amount per review; the bot reviews only the stocks it's about to buy (at most a few a day).</p>
   <div class="note">The AI can be wrong. It's an extra pair of eyes, not a guarantee, and nothing here is financial advice.</div>
+
+  <h3 id="ask-claude">Ask Claude and the Explain buttons</h3>
+  <p>Once you add an Anthropic API key (see <a href="#ai-reviewer">AI reviewer</a>), an <b>Ask Claude</b> card appears on the dashboard, and <b>✦ Explain</b> buttons appear next to finished trades, stocks you own, and the market weather.</p>
+  <ul>
+    <li>Ask in plain words, for example "Why did it sell LLY?" or "Why no buys today?"</li>
+    <li>Claude answers from your bot's own records: trades, orders, rules, activity and the market weather. It can't buy, sell or change settings.</li>
+    <li>Each question costs about a cent on your Anthropic account. Nothing is sent until you ask.</li>
+  </ul>
+
+  <h3 id="big-chart">Big chart</h3>
+  <p>Click <span class="ui">📈 Big chart</span> at the top, or <b>Open big chart</b> in a stock's details, to open a large candle chart in its own browser tab.</p>
+  <ul>
+    <li>Each candle shows one day (or 1 hour, or 5 minutes): the box runs from the opening to the closing price, green if it went up and red if it went down, and the thin line shows the high and low.</li>
+    <li>For a stock you own, dashed lines show the safety stop and the profit target, and a dotted line shows the price paid. ▲ and ▼ mark the bot's buys and sales.</li>
+    <li>The blue and gold lines are the 50-day and 200-day averages. Hover over any candle to see its prices.</li>
+    <li>While the market is open the chart updates every minute. 5-minute and 1-hour candles come from Alpaca's free market data.</li>
+  </ul>
 
   <h3 id="phone">Phone notifications</h3>
   <p>Get a notification on your phone when the bot buys or sells, when a real-money buy needs your OK, when something goes wrong (for example the bot missed a check or can't reach your broker), and a short summary after the market closes.</p>
@@ -278,7 +297,7 @@
   <p>Click <span class="ui">✎ Add a note</span> on a stock you own, in its details panel, or on a finished trade. Write down what you noticed: why it moved, what you learned. A note on a stock you own moves to the finished trade when it's sold. Notes stay on your computer and are included in the Excel download.</p>
 
   <h3 id="finished">Finished trades</h3>
-  <p>Every stock that was bought and then sold in the last 90 days: the result in dollars and %, <b>why it sold</b> (hit the profit target, hit the safety stop, or sold by you), the buy and sell prices, and how many days it was held. The scorecard on top shows trades won, trades lost and total profit.</p>
+  <p>Every stock that was bought and then sold in the last 90 days: the result in dollars and %, <b>why it sold</b> (hit the profit target, hit the safety stop, or sold by you), the buy and sell prices, and how many days it was held. The scorecard on top shows trades won, trades lost and total profit. A trade that sold within 0.25% of the price paid counts as <b>break-even</b>, not a win or a loss. That usually happens when "Lock in gains" moved the safety stop up to the price paid and the stock then slipped back.</p>
   <p><span class="ui">⬇ Download for Excel</span> saves the list as a file you can open in Excel. <b>Orders the bot placed</b> (below it) lists every order with the reason. Hover over a row to read it.</p>
 </section>
 

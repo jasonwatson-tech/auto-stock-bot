@@ -203,6 +203,20 @@
   .score span{display:block;color:var(--muted);font-size:12px}
   .score b{font-size:20px}
   .pill.win{background:var(--green-soft);color:var(--green)} .pill.loss{background:var(--red-soft);color:var(--red)}
+  .pill.even{background:#efede8;color:#5b6170} .even-t{color:#5b6170}
+  .explain{border:1px solid #cfdaf6;background:var(--blue-soft);color:var(--blue);border-radius:8px;padding:2px 9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;margin-left:6px;vertical-align:1px}
+  .explain:hover{background:#dbe5fb}
+  .ask-log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;margin:6px 0 10px}
+  .ask-q{align-self:flex-end;background:var(--blue-soft);color:var(--blue);border-radius:12px;padding:6px 11px;font-size:14px;max-width:90%}
+  .ask-a{font-size:14.5px;line-height:1.55;color:#2c3344}
+  .ask-a p{margin:0 0 6px} .ask-a ul{margin:2px 0 6px;padding-left:18px}
+  .ask-a.err{color:var(--red)}
+  .ask-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .ask-chips button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+  .ask-chips button:hover{background:#faf9f7}
+  .ask-row{display:flex;gap:8px}
+  .ask-row input{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;font-size:14px}
+  .ask-dots::after{content:"Claude is thinking…";color:var(--muted);font-size:14px}
   .k-sell-win .ic{background:var(--green-soft);color:var(--green)} .k-sell-loss .ic{background:var(--red-soft);color:var(--red)}
   .feed .t .tk{border-bottom:0} .feed .t a.tk:hover{text-decoration:underline}
   .drawer.wide{width:min(560px,100%)}
@@ -383,6 +397,7 @@
     <div class="spacer"></div>
     <button class="healthpill" id="healthPill" hidden title="Is everything OK? Click for details"><i></i><span>All good</span></button>
     <span class="modepill" id="modePill" hidden></span>
+    <a class="iconbtn" href="/chart" target="_blank" rel="noopener" title="A big price chart in its own tab" style="text-decoration:none">📈 Big chart</a>
     <button class="iconbtn" id="openLearn" title="Short lessons about stocks and this bot">📘 Learn</button>
     <div class="helpwrap"><button class="iconbtn" id="helpBtn" aria-haspopup="true" aria-expanded="false" title="Tour, help guide and lessons">? Help</button>
       <div class="helpmenu" id="helpMenu" hidden>
@@ -487,6 +502,13 @@
     <section class="card">
       <h2 data-tip="activity">What the bot is doing</h2>
       <ul class="feed" id="feed"></ul>
+    </section>
+    <section class="card" id="askCard" hidden>
+      <h2 data-tip="ask">✦ Ask Claude <small>about your bot, its trades and its rules</small></h2>
+      <div class="ask-log" id="askLog"></div>
+      <div class="ask-chips" id="askChips"></div>
+      <form class="ask-row" id="askForm" autocomplete="off"><input id="askIn" maxlength="500" placeholder="Ask about a trade, a stock, or a rule"><button class="btn go" style="padding:8px 14px;font-size:14px">Ask</button></form>
+      <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px">Claude only reads your bot's records. It can't buy, sell or change settings. Each question costs about a cent on your Anthropic account.</p>
     </section>
     <section class="card" id="aiCard" hidden>
       <h2 data-tip="ai">AI reviewer</h2>
@@ -972,7 +994,7 @@ function renderPositions(ps){
     const note = (S.notes || {})["open:" + p.symbol];
     track += `<div>${note ? `<div class="note">📝 ${esc(note)}</div>` : ""}<button class="notebtn" data-note="open:${esc(p.symbol)}" data-label="${esc(p.symbol)}">${note ? "✎ Edit note" : "✎ Add a note"}</button></div>`;
     return `<div class="pos" data-p="${esc(p.symbol)}"><div class="pos-top"><div><span class="ticker">${tk(p.symbol)}</span>
-      <span class="meta num"> · ${p.qty} shares, bought at ${money(p.avg_entry,2)}</span>${(S.sectors||{})[p.symbol] ? `<span class="sector">${esc(S.sectors[p.symbol])}</span>` : ""}${earnBadge(p.symbol)}${p.yours ? `<span class="yours">Yours · not the bot's</span>` : ""}${p.selling || p.yours ? "" : `<button class="sellbtn" data-sell="${esc(p.symbol)}">Sell now</button>`}</div>
+      <span class="meta num"> · ${p.qty} shares, bought at ${money(p.avg_entry,2)}</span>${(S.sectors||{})[p.symbol] ? `<span class="sector">${esc(S.sectors[p.symbol])}</span>` : ""}${earnBadge(p.symbol)}${p.yours ? `<span class="yours">Yours · not the bot's</span>` : ""}${p.selling || p.yours ? "" : `<button class="sellbtn" data-sell="${esc(p.symbol)}">Sell now</button>`}${xbtn("position", p.symbol, "", `Explain my ${p.symbol} position: why the bot bought it, where its safety stop and target are, and how it's doing.`)}</div>
       <div class="num ${up?"up":"down"}" style="font-weight:700">${signed(p.unrealized_pl)} <span style="font-weight:500">(${pct(p.pl_pct)})</span></div></div>${track}</div>`;
   }).join("");
 }
@@ -1077,15 +1099,16 @@ function renderFinished(ts, sc){
       <div><span>Finished trades</span><b>${sc.count}</b></div>
       <div><span>Won</span><b class="up">${sc.wins}</b></div>
       <div><span>Lost</span><b class="down">${sc.losses}</b></div>
+      ${sc.even ? `<div><span>Break-even</span><b class="even-t">${sc.even}</b></div>` : ""}
       <div><span>Total profit</span><b class="${tot>=0?"up":"down"}">${signed(tot)}</b></div>
     </div>
     <table><tr><th>Sold</th><th>Stock</th><th>Result</th><th>Why it sold</th><th>Bought → sold</th><th>Your note</th></tr>` +
     ts.slice(0, 15).map(t => `<tr><td>${ago(t.closed)}</td><td>${tk(t.symbol)}</td>
-      <td class="num ${t.pl>=0?"up":"down"}" style="font-weight:700">${signed(t.pl)} <span style="font-weight:500">(${pct(t.pl_pct)})</span></td>
-      <td><span class="pill ${t.pl>=0?"win":"loss"}">${esc(t.reason)}</span></td>
+      <td class="num ${t.even?"even-t":t.pl>=0?"up":"down"}" style="font-weight:700">${signed(t.pl)} <span style="font-weight:500">(${pct(t.pl_pct)})</span>${t.even ? `<br><span class="pill even">Break-even</span>` : ""}</td>
+      <td><span class="pill ${t.even?"even":t.pl>=0?"win":"loss"}">${esc(t.reason)}</span>${xbtn("trade", t.symbol, t.id, `Explain my ${t.symbol} trade that sold on ${new Date(t.closed).toLocaleDateString([], {month:"short", day:"numeric"})}. Why did it end that way?`)}</td>
       <td class="num">${money(t.entry,2)} → ${money(t.exit,2)}${t.days_held!=null?` <span style="color:var(--muted)">· ${t.days_held}d</span>`:""}</td>
       <td style="max-width:220px">${(S.notes||{})["trade:"+t.id] ? `<span style="font-size:13px">${esc(S.notes["trade:"+t.id])}</span> ` : ""}<button class="notebtn" data-note="trade:${esc(t.id)}" data-label="${esc(t.symbol)} (sold ${esc(new Date(t.closed).toLocaleDateString())})">${(S.notes||{})["trade:"+t.id] ? "✎" : "✎ Add"}</button></td></tr>`).join("") +
-    `</table>${""}<p style="color:var(--muted);font-size:13px;margin:10px 0 0">Losing some trades is normal. The safety stop keeps losses small, and winners are set to make about twice what a loser costs.</p>`;
+    `</table>${""}<p style="color:var(--muted);font-size:13px;margin:10px 0 0">${sc.even ? "Break-even means it sold within 0.25% of the price paid. " : ""}Losing some trades is normal. The safety stop keeps losses small, and winners are set to make about twice what a loser costs.</p>`;
 }
 
 // ---------- trading styles ----------
@@ -1247,7 +1270,7 @@ function renderWeather(w, evs){
       ? `${tag}Market closed ${fmt(e.date)}${named(e) ? ` for ${esc(e.name)}` : ""}.`
       : `${tag}${fmt(e.date)}${named(e) ? ` (${esc(e.name)})` : ""}: the market closes early at ${hm(e.close_ct)} Central. No new buys after ${hm(e.cutoff_ct)}.`).join("<br>");
   el.innerHTML = `<div class="wi">${w ? w.icon : "📅"}</div><div style="flex:1">
-      ${w ? `<b>Market weather: ${esc(w.title)}</b><p>${esc(w.text)}</p>` : ""}
+      ${w ? `<b>Market weather: ${esc(w.title)}</b> ${xbtn("weather", "SPY", "", "Explain the market weather right now and what it means for the bot's buying.")}<p>${esc(w.text)}</p>` : ""}
       ${hol ? `<div class="hol" style="${w ? "" : "border:0;margin:0;padding:0"}">${hol}</div>` : ""}</div>`;
 }
 const hm = t => { const [h, m] = t.split(":").map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -1425,7 +1448,7 @@ function renderStock(d){
     ${d.description ? `<p style="margin:0 0 12px;color:#3d4454">${esc(d.description)}</p>` : ""}
     <div style="display:flex;align-items:baseline;gap:12px"><span class="stock-price num">${money(d.price,2)}</span>
       ${ch!=null ? `<span class="num ${ch>=0?"up":"down"}" style="font-weight:700">${pct(ch,2)} today</span>` : ""}</div>
-    <div style="margin:10px 0 2px;color:var(--muted);font-size:13px">Last 3 months</div>
+    <div style="margin:10px 0 2px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between">Last 3 months <a href="/chart?symbol=${encodeURIComponent(d.symbol)}" target="_blank" rel="noopener">Open big chart ↗</a></div>
     ${stockChart(d)}
     ${earnBox}
     ${mine}
@@ -1633,6 +1656,7 @@ const TIPS = {
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
+  ask:       {t:"Ask Claude", x:"Ask anything about your bot: why it bought or sold, why it's waiting, how you're doing. Claude reads only your bot's own records and can't change anything. The ✦ Explain buttons ask about one trade, stock or the market weather.", h:"ask-claude"},
   ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
   s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
   s_phone:   {t:"Phone notifications", x:"Uses the free ntfy app. You subscribe to a private name the app made up for you; the bot sends short messages to it. No account or phone number needed.", h:"phone"},
@@ -1818,6 +1842,63 @@ $("saveMoney").onclick = () => post("/api/settings", {real_cap: +$("fCap").value
   .then(() => alert("Saved.")).catch(e => alert(e.message));
 
 // ---------- phone notifications & AI reviewer ----------
+// ---------- Ask Claude (the explainer) ----------
+const hasAI = () => !!(S && S.ai && S.ai.has_key);
+function xbtn(kind, sym, id, question){
+  if (!hasAI()) return "";
+  return ` <button class="explain" data-x="${esc(kind)}" data-xs="${esc(sym)}" data-xi="${esc(id)}" data-xq="${esc(question)}" title="Ask Claude to explain this">✦ Explain</button>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-x]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  askClaude(b.dataset.xq, {kind: b.dataset.x, symbol: b.dataset.xs, id: b.dataset.xi});
+}, true);
+const ASK = {log: [], busy: false};
+const ASK_CHIPS = ["Why didn't the bot buy anything today?", "How am I doing this month?", "What are the bot's rules, in plain English?", "What does the safety stop do?"];
+function renderAsk(){
+  const show = hasAI();
+  $("askCard").hidden = !show;
+  if (!show) return;
+  if (!$("askChips").dataset.done) {
+    $("askChips").dataset.done = "1";
+    $("askChips").innerHTML = ASK_CHIPS.map(c => `<button type="button">${esc(c)}</button>`).join("");
+    $("askChips").querySelectorAll("button").forEach(b => b.onclick = () => askClaude(b.textContent));
+  }
+}
+function fmtAnswer(t){
+  const out = []; let list = null;
+  for (const raw of String(t).split(/\n/)) {
+    const l = raw.trim();
+    if (/^[-•*]\s+/.test(l)) { if (!list) { list = []; out.push(list); } list.push(l.replace(/^[-•*]\s+/, "")); }
+    else { list = null; if (l) out.push(l); }
+  }
+  const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  return out.map(x => Array.isArray(x) ? `<ul>${x.map(i => `<li>${inl(i)}</li>`).join("")}</ul>` : `<p>${inl(x)}</p>`).join("");
+}
+function drawAskLog(){
+  $("askLog").innerHTML = ASK.log.map(m => m.role === "user" ? `<div class="ask-q">${esc(m.text)}</div>`
+    : m.role === "error" ? `<div class="ask-a err">${esc(m.text)}</div>` : `<div class="ask-a">${fmtAnswer(m.text)}</div>`).join("")
+    + (ASK.busy ? `<div class="ask-a ask-dots"></div>` : "");
+  $("askLog").scrollTop = $("askLog").scrollHeight;
+}
+async function askClaude(question, about){
+  question = String(question || "").trim();
+  if (!question || ASK.busy) return;
+  $("askCard").hidden = false;
+  $("askCard").scrollIntoView({behavior: "smooth", block: "center"});
+  const history = ASK.log.filter(m => m.role !== "error").slice(-6);
+  ASK.log.push({role: "user", text: question}); ASK.busy = true; drawAskLog();
+  try {
+    const r = await fetch("/api/ai/ask", {method: "POST", headers: {"Content-Type": "application/json", "X-Token": TOKEN},
+                                          body: JSON.stringify({question, about: about || null, history})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Claude couldn't answer. Try again.");
+    ASK.log.push({role: "assistant", text: j.answer});
+  } catch (err) { ASK.log.push({role: "error", text: err.message}); }
+  ASK.busy = false; drawAskLog();
+}
+$("askForm").onsubmit = e => { e.preventDefault(); const v = $("askIn").value; $("askIn").value = ""; askClaude(v); };
+
 function drawPhoneQR(link){
   try { const q = qrcode(0, "M"); q.addData(link); q.make();
     $("phoneQR").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
@@ -1829,6 +1910,7 @@ function renderPhoneAI(){
   $("phoneSetup").hidden = !ph.on;
   $("phoneTopic").textContent = ph.topic || "";
   if (ph.app_link && ph.app_link !== drawPhoneQR.last && window.qrcode) drawPhoneQR(ph.app_link);
+  renderAsk();
   $("phoneKinds").querySelectorAll("input").forEach(cb => { if (document.activeElement !== cb) cb.checked = (ph.kinds || []).includes(cb.value); });
   $("phoneErr").textContent = ph.error ? "Last notification failed: " + ph.error : "";
   $("aiMode").querySelectorAll("button").forEach(b => { const on = b.dataset.m === a.mode; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
