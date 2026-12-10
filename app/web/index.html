@@ -15,7 +15,42 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   .num{font-variant-numeric:tabular-nums}
-  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+  .layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start}
+  .sidenav{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
+  .sidenav a{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:11px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+  .sidenav a:hover{background:#ebe7e0}
+  .sidenav a.on{background:var(--card);box-shadow:var(--shadow)}
+  .sidenav a:focus-visible,.seeall:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .sidenav .nb{margin-left:auto;font-size:12px;background:#e7e3dc;border-radius:99px;padding:1px 8px;font-weight:600}
+  .sidenav .nb:empty{display:none}
+  #navSettings{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 11px 11px;padding-top:12px}
+  .view{display:none}
+  .view.on{display:grid;gap:16px}
+  .view > .stats{margin-bottom:0}
+  .seeall{float:right;font-size:13px;font-weight:600;color:var(--blue);text-decoration:none}
+  .learnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .learnrow .btn{padding:8px 14px;font-size:14px;text-decoration:none}
+  .moneybar{display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:12px;margin:-6px 0 14px;font-size:14px;background:#fdf3e1;color:#8a5a12;border:1px solid #f3dfb8}
+  .moneybar b{letter-spacing:.04em}
+  .moneybar.demo{background:#e8eefc;color:#2f5fd0;border-color:#cfdaf6}
+  .hero-note{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;color:var(--muted)}
+  .hero-note > span{flex:1;min-width:240px}
+  .emerg{border:1px solid #f0c4bd;background:#fff;color:var(--red);border-radius:9px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .emerg:hover{background:var(--red-soft)}
+  .hm-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .hm-row:last-child{border-bottom:0}
+  .hm-bar{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--red-soft),#eef0f2 50%,var(--green-soft));position:relative}
+  .hm-bar i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+  .feed.mini li{padding:7px 0}
+  .chip-live .cg{margin-right:3px;font-size:11px}
+  .danger-title{color:var(--red);border-top:2px solid var(--red-soft);padding-top:14px}
+  .tourbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .tourbar .grow{flex:1}
+  html.calm .dot.on::after,html.calm .radar i,html.calm .chip-live,html.calm .feed li.new,html.calm .feed li.new .ic,html.calm .track .now{animation:none!important;transition:none!important}
+  html.calm .flash-up,html.calm .flash-down{animation:none!important}
+  html.cb{--green:#1f63c4;--green-soft:#e3edfb;--red:#b8560b;--red-soft:#fbeadb}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}.sidenav{position:static;flex-direction:row;overflow-x:auto;gap:4px}.sidenav a{white-space:nowrap;padding:8px 10px}#navSettings{margin:0;border:0;padding-top:8px}}
   header{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;row-gap:10px}
   header > *{white-space:nowrap}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--ink);display:grid;place-items:center}
@@ -412,6 +447,7 @@
     <button class="iconbtn" id="openSettings">⚙ Settings</button>
   </header>
 
+  <div id="moneyBanner"></div>
   <div id="realBar"></div>
   <div id="approvals"></div>
   <div id="alerts"></div>
@@ -434,17 +470,33 @@
       <button class="btn ghost" id="checkBtn" title="Run a check right away">Check now</button>
       <button class="btn go" id="toggleBtn">Start</button>
     </div>
+    <div class="hero-note" id="heroNote"><span id="heroNoteText"></span><button class="emerg" id="emergencyBtn" hidden title="Cancel all orders, sell every stock and stop the bot">Emergency: sell everything and stop</button></div>
   </section>
 
-  <section class="card weather" id="weather" data-tip-corner="weather" hidden></section>
 
+
+
+
+
+
+  <div class="layout">
+    <nav class="sidenav" id="sidenav" aria-label="Sections">
+      <a href="#home" data-view="home"><span aria-hidden="true">🏠</span> Home</a>
+      <a href="#holdings" data-view="holdings"><span aria-hidden="true">💼</span> What you own <b class="nb" id="nbHold"></b></a>
+      <a href="#history" data-view="history"><span aria-hidden="true">🧾</span> History</a>
+      <a href="#bot" data-view="bot"><span aria-hidden="true">📡</span> Bot &amp; market</a>
+      <a href="#ask" data-view="ask"><span aria-hidden="true">✦</span> Ask &amp; learn</a>
+      <a href="#settings" id="navSettings"><span aria-hidden="true">⚙</span> Settings</a>
+    </nav>
+    <main class="views">
+    <div class="view" data-v="home">
+  <section class="card weather" id="weather" data-tip-corner="weather" hidden></section>
   <section class="grid stats">
     <div class="card stat"><div class="label" data-tip="equity">Account value</div><div class="value num" id="sEquity">–</div><div class="sub num" id="sEquitySub">&nbsp;</div></div>
     <div class="card stat"><div class="label" data-tip="today">Today</div><div class="value num" id="sToday">–</div><div class="sub num" id="sTodaySub">&nbsp;</div></div>
     <div class="card stat"><div class="label" data-tip="cash"><span class="tip" title="Money that isn't in any stock right now. Buy orders that are still waiting will use some of it.">Cash</span></div><div class="value num" id="sCash">–</div><div class="sub" id="sCashSub">&nbsp;</div></div>
     <div class="card stat"><div class="label" data-tip="risk"><span class="tip" title="If every safety stop were hit at once, this is roughly how much the account would lose. The bot keeps it under your cap.">Money at risk</span></div><div class="value num" id="sRisk">–</div><div class="meter"><i id="sRiskBar" style="width:0"></i></div><div class="sub" id="sRiskSub">&nbsp;</div></div>
   </section>
-
   <section class="card perf" id="summary" hidden>
     <div class="perf-head">
       <span class="perf-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span>
@@ -454,22 +506,26 @@
     </div>
     <div class="perf-tiles" id="sumTiles"></div>
   </section>
-
-  <div class="grid main">
-    <div class="grid">
+      <div class="grid main">
+        <div class="grid">
       <section class="card chart">
         <h2 data-tip="chart">Account value <small>since the account started</small></h2>
         <div id="chart"></div>
       </section>
-      <section class="card" id="reportCard" hidden>
-        <h2 data-tip="reportcard">Report card <small>how the bot is really doing, compared with its test and with the S&P 500</small></h2>
-        <div id="report"></div>
+        </div>
+        <div class="grid">
+      <section class="card" id="homeHoldCard">
+        <h2 data-tip="owned">Your stocks <a class="seeall" href="#holdings" data-goview="holdings">See all →</a></h2>
+        <div id="homeHold"></div>
       </section>
-      <section class="card" id="styleCard">
-        <h2 data-tip="styles">Trading style <small>how the bot picks stocks. Click one to read about it</small></h2>
-        <div class="styles" id="styles"></div>
-        <div id="styleDetail"></div>
+      <section class="card">
+        <h2 data-tip="activity">Latest from the bot <a class="seeall" href="#bot" data-goview="bot">See all →</a></h2>
+        <ul class="feed mini" id="homeFeed"></ul>
       </section>
+        </div>
+      </div>
+    </div>
+    <div class="view" data-v="holdings">
       <section class="card">
         <h2 data-tip="owned" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">What you own <small style="flex:1">each bar runs from the safety stop to the profit target</small>
           <button class="sellbtn" id="sellAllBtn" hidden title="Cancel all orders and sell every stock">Sell everything</button></h2>
@@ -479,16 +535,24 @@
         <h2 data-tip="waiting">Buy orders waiting to fill</h2>
         <div id="waiting"></div>
       </section>
+    </div>
+    <div class="view" data-v="history">
       <section class="card">
         <h2 data-tip="finished">Finished trades <small>stocks the bot bought and then sold, in the last 90 days</small><a class="dl" href="/api/export/finished.csv" download>⬇ Download for Excel</a></h2>
         <div id="finished"></div>
+      </section>
+      <section class="card" id="reportCard" hidden>
+        <h2 data-tip="reportcard">Report card <small>how the bot is really doing, compared with its test and with the S&P 500</small></h2>
+        <div id="report"></div>
       </section>
       <details class="card">
         <summary data-tip="orders" style="cursor:pointer;font-weight:650">Orders the bot placed <small style="font-weight:400;color:var(--muted)">click to show</small><a class="dl" href="/api/export/orders.csv" download>⬇ Download for Excel</a></summary>
         <div id="trades" style="margin-top:12px"></div>
       </details>
     </div>
-    <div class="grid">
+    <div class="view" data-v="bot">
+      <div class="grid main">
+        <div class="grid">
     <section class="card scan" id="scanCard" hidden>
       <div class="scan-head">
         <span class="radar" id="radar" aria-hidden="true"><i></i></span>
@@ -500,23 +564,54 @@
       <div class="chips-live" id="scanChips"></div>
       <div class="scan-foot" id="scanFoot"></div>
     </section>
+      <section class="card" id="styleCard">
+        <h2 data-tip="styles">Trading style <small>how the bot picks stocks. Click one to read about it</small></h2>
+        <div class="styles" id="styles"></div>
+        <div id="styleDetail"></div>
+      </section>
+        </div>
+        <div class="grid">
     <section class="card">
       <h2 data-tip="activity">What the bot is doing</h2>
       <ul class="feed" id="feed"></ul>
     </section>
+        </div>
+      </div>
+    </div>
+    <div class="view" data-v="ask">
+      <div class="grid main">
+        <div class="grid">
     <section class="card" id="askCard" hidden>
       <h2 data-tip="ask">✦ Ask Claude <small>about your bot, its trades and its rules</small></h2>
       <div class="ask-log" id="askLog"></div>
       <div class="ask-chips" id="askChips"></div>
       <form class="ask-row" id="askForm" autocomplete="off"><input id="askIn" maxlength="500" placeholder="Ask about a trade, a stock, or a rule"><button class="btn go" style="padding:8px 14px;font-size:14px">Ask</button></form>
-      <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px">Claude only reads your bot's records. It can't buy, sell or change settings. Each question costs about a cent on your Anthropic account.</p>
+      <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px">Claude reads your bot's records and can't buy, sell or change settings. It can be wrong, so check key numbers in your trade lists. About a cent per question.</p>
     </section>
+    <section class="card" id="askOff" hidden>
+      <h2>✦ Ask Claude</h2>
+      <p style="margin:0 0 10px">Ask Claude, Anthropic's AI, about any trade, stock or rule in plain words, and get ✦ Explain buttons next to your trades. It needs your own Anthropic API key (about a cent per question).</p>
+      <button class="btn ghost" type="button" data-opensettings="s_ai">Add a key in Settings</button>
+    </section>
+        </div>
+        <div class="grid">
     <section class="card" id="aiCard" hidden>
       <h2 data-tip="ai">AI reviewer</h2>
       <p style="margin:4px 0 0;color:var(--muted);font-size:14px" id="aiNote"></p>
       <ul class="ai-list" id="aiList"></ul>
     </section>
+    <section class="card">
+      <h2>Learn</h2>
+      <div class="learnrow">
+        <button class="btn ghost" type="button" id="learn2">📘 Short lessons</button>
+        <a class="btn ghost" href="/help" target="_blank" rel="noopener">📖 Help guide</a>
+        <button class="btn ghost" type="button" id="tour2">🧭 1-minute tour</button>
+      </div>
+    </section>
+        </div>
+      </div>
     </div>
+    </main>
   </div>
 
 
@@ -660,10 +755,18 @@
   <p style="font-size:13px;color:var(--muted);margin:8px 0 0" id="aiKeyNote"></p>
   <p class="err-text" id="aiErr" style="min-height:0"></p>
 
+  <h3 class="section-title" data-tip="s_display">Display</h3>
+  <div class="toggle-row"><div><b>Calm screen</b><small>No count-up numbers, pulsing dots or moving radar. Recommended: fast-moving numbers make it tempting to react to every small move.</small></div>
+    <button class="switchwrap" id="tCalm" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Color-blind friendly colors</b><small>Blue for gains and orange for losses, instead of green and red. Gains and losses always show ▲ or ▼ too.</small></div>
+    <button class="switchwrap" id="tCb" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+
   <h3 class="section-title">Shortcut</h3>
   <div class="toggle-row" style="border-bottom:0"><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
     <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
 
+  <h3 class="section-title danger-title">Danger zone</h3>
+  <p style="margin:-4px 0 6px;color:var(--muted);font-size:13px">These can't be undone, so each one asks first.</p>
   <h3 class="section-title" data-tip="s_quit">Shut down</h3>
   <div class="toggle-row" style="border-bottom:0"><div><b>Shut down Auto Stock Bot</b><small>Auto Stock Bot runs quietly in the background, even after you close this page. This turns it off completely. Your safety stops and targets stay in place at your broker. Open it again with the desktop icon.</small></div>
     <button class="btn ghost" id="quitBtn" style="padding:8px 14px;font-size:14px">Shut down</button></div>
@@ -790,7 +893,7 @@
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
 const money = (v, d=0) => v == null ? "–" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
-const signed = (v, d=0) => (v >= 0 ? "+" : "-") + money(Math.abs(v), d);
+const signed = (v, d=0) => (v > 0 ? "▲ +" : v < 0 ? "▼ -" : "+") + money(Math.abs(v), d);
 const pct = (v, d=1) => (v >= 0 ? "+" : "") + v.toFixed(d) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const timeOf = iso => new Date(iso).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
@@ -837,13 +940,19 @@ function render(){
   renderReal();
   renderPhoneAI();
   let alerts = "";
-  if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to a broker.</div>`;
-  if (S.error) alerts += `<div class="alert err">${esc(S.error)}</div>`;
+  const bname = S.broker ? S.broker.name : "your broker";
+  if (S.error) alerts += `<div class="alert err"><b>Not trading right now.</b> ${esc(S.error)} Your stocks keep their safety stops at ${esc(bname)}.</div>`;
+  if (S.connected && !S.settings.tour_done) alerts += `<div class="alert info tourbar"><span class="grow">New here? A 1-minute tour shows what the bot does and how it keeps each trade safe.</span>
+    <button class="btn go" style="padding:6px 14px;font-size:13.5px" data-tour="1">Take the tour</button><button class="btn ghost" style="padding:6px 14px;font-size:13.5px" data-tour="0">No thanks</button></div>`;
   if (S.other_bot) alerts += `<div class="alarm"><div><b>⚠ Another bot is already running</b><span>The old text-window bot (atr_bot folder) seems to be open. Only one bot may trade at a time, so Auto Stock Bot is waiting. Close the other window, then press Start.</span></div></div>`;
   for (const sym of (S.risk ? S.risk.unprotected : [])) alerts += `<div class="alarm"><div><b>⚠ ${esc(sym)} isn't protected</b>
     <span>It has no safety stop, so nothing would sell it automatically if the price kept falling.</span></div>
     <button class="btn fix" data-fix="${esc(sym)}">Add safety stop</button></div>`;
   $("alerts").innerHTML = alerts;
+  $("alerts").querySelectorAll("[data-tour]").forEach(b => b.onclick = () => b.dataset.tour === "1" ? openTour() : endTour());
+  const mb = S.broker && S.broker.real ? "" : S.demo ? `<div class="moneybar demo"><b>DEMO</b><span>Everything here is made up. Nothing is connected to a broker.</span></div>`
+    : S.connected ? `<div class="moneybar"><b>PRACTICE MONEY</b><span>Pretend dollars in a ${esc(bname)} practice account. Prices are real; nothing here can lose real money.</span></div>` : "";
+  if ($("moneyBanner").innerHTML !== mb) $("moneyBanner").innerHTML = mb;
   document.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => openFix(b.dataset.fix));
 
   // status
@@ -851,15 +960,22 @@ function render(){
   const dot = $("dot"); dot.className = "dot" + (S.running || S.checking ? (watch ? " on watch" : " on") : "") + (S.checking ? " busy" : "");
   if (S.running) {
     $("statusTitle").textContent = watch ? "Running: watching only (no orders)" : (S.broker && S.broker.real ? "Running: trading REAL money" : "Running: placing practice trades");
-    let sub = S.checking ? "Checking the market now…" : (S.next_check ? `Next check ${until(S.next_check)}` : "Starting…");
+    let sub = S.checking ? "Checking the market now…" : (S.next_check ? `${S.last_check ? `Last check ${ago(S.last_check)} · ` : ""}Next check ${until(S.next_check)}` : "Starting…");
     if (S.clock && !open) sub = "Market is closed. " + sub;
     $("statusSub").textContent = sub;
   } else {
     $("statusTitle").textContent = "Stopped";
     $("statusSub").textContent = S.checking ? "Checking the market now…" : "Press Start to let the bot watch the market.";
   }
+  const nPos = (S.positions || []).length;
+  $("heroNoteText").textContent = !S.connected ? "" : S.running
+    ? (watch ? `Watching only: no new buys. ` : `Turn off the switch to pause new buys; Stop halts the bot. `) + (nPos ? `Either way, your ${nPos} stock${nPos === 1 ? " keeps its" : "s keep their"} safety stop and target at ${bname}, even if you close this window.` : "")
+    : (nPos ? `Stopped: no new buys. Your ${nPos} stock${nPos === 1 ? " keeps its" : "s keep their"} safety stop and target at ${bname}, even if you close this window.` : "Stopped. Press Start to let the bot watch the market.");
+  $("emergencyBtn").hidden = !nPos;
+  $("nbHold").textContent = nPos || "";
+  renderHome();
   const tb = $("toggleBtn");
-  tb.textContent = S.running ? "Stop" : "Start"; tb.className = "btn " + (S.running ? "stop" : "go");
+  tb.textContent = S.running ? "Stop bot" : "Start"; tb.className = "btn " + (S.running ? "stop" : "go");
   tb.disabled = !S.connected;
   $("checkBtn").disabled = !S.connected || S.checking;
   const cbHtml = S.checking ? `<span class="spin-s"></span>Checking…` : "Check now";
@@ -877,7 +993,11 @@ function render(){
   if (a) {
     const day = a.equity - a.last_equity, dayPct = a.last_equity ? day / a.last_equity * 100 : 0;
     animNum("sEquity", a.equity, money);
-    $("sEquitySub").textContent = "Cash + the stocks you own";
+    const hst = S.history || [], start0 = hst.length ? hst[0].equity : null;
+    if (start0) {
+      const g = a.equity - start0;
+      $("sEquitySub").innerHTML = `<span class="${g >= 0 ? "up" : "down"}">${signed(g)} (${pct(g / start0 * 100, 1)})</span> since ${new Date(hst[0].t * 1000).toLocaleDateString([], {month: "short", day: "numeric"})}`;
+    } else $("sEquitySub").textContent = "Cash + the stocks you own";
     animNum("sToday", day, signed); $("sToday").className = "value num " + (day >= 0 ? "up" : "down");
     $("sTodaySub").textContent = pct(dayPct, 2) + " since yesterday's close";
     // cash = account value minus the stocks (used if Alpaca's cash figure isn't available)
@@ -903,7 +1023,6 @@ function render(){
   $("resetBtn").disabled = !(S.broker && (S.broker.key === "alpaca" || S.broker.key === "demo") && !S.broker.real);
   renderFinished(S.finished || [], S.score);
   renderAlerts(S.events || [], S.boot);
-  if (!S.settings.tour_done && !tourShown) { tourShown = true; openTour(); }
   renderChart(S.history || []);
   animatePositions(() => renderPositions(S.positions || []));
   renderWaiting(S.waiting || []);
@@ -1133,7 +1252,10 @@ function renderStyles(){
 
 
 // ---------- action & animation ----------
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let calm = matchMedia("(prefers-reduced-motion: reduce)").matches || prefGet("asb_motion") !== "on";   // calm by default
+document.documentElement.classList.toggle("calm", calm);
+document.documentElement.classList.toggle("cb", prefGet("asb_cb") === "on");
 function animNum(id, v, fmt){
   const el = $(id), old = el.dataset.v === undefined ? null : +el.dataset.v;
   el.dataset.v = v;
@@ -1171,26 +1293,15 @@ function markNewFeed(items){
   if (big) celebrate(big);
 }
 function celebrate(i){
+  // A plain, informative note. No confetti or prizes: buying and selling shouldn't feel like a game.
   const watch = i.title.startsWith("Would");
-  const icon = i.kind === "sell-win" ? "💰" : i.kind === "sell-loss" ? "🛡️" : watch ? "👀" : "🛒";
-  const sub = i.kind === "sell-win" ? "Hit the profit target. Nice!" : i.kind === "sell-loss" ? "The safety stop did its job: a small, planned loss." :
-              watch ? "Watch only mode, so no order was placed." : "Safety stop and profit target are set.";
+  const sub = i.kind === "sell-win" ? "It reached its profit target." : i.kind === "sell-loss" ? "It hit its safety stop: a planned, limited loss." :
+              watch ? "Watch only, so no order was placed." : "Its safety stop and profit target are set.";
   document.querySelectorAll(".celebrate").forEach(c => c.remove());
   const d = document.createElement("div"); d.className = "celebrate"; d.setAttribute("role", "status");
-  d.innerHTML = `<div class="big">${icon}</div><div><b>${esc(i.title)}</b><span>${sub}</span></div>`;
+  d.innerHTML = `<div><b>${esc(i.title)}</b><span>${sub}${i.symbol && hasAI() ? xbtn(i.kind === "buy" ? "position" : "trade", i.symbol, "", `Explain this: ${i.title}. Why did the bot do it?`) : ""}</span></div>`;
   document.body.appendChild(d);
-  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 450); }, 6000);
-  if (!calm && (i.kind === "sell-win" || (i.kind === "buy" && !watch))) confetti(i.kind === "sell-win" ? 70 : 36);
-}
-function confetti(n){
-  const colors = ["#17845a", "#2f5fd0", "#f0b429", "#e05d44", "#7c5cd6", "#1fb5a8"];
-  for (let k = 0; k < n; k++) {
-    const c = document.createElement("i"); c.className = "confetti";
-    c.style.left = (20 + Math.random() * 60) + "vw"; c.style.background = colors[k % colors.length];
-    c.style.setProperty("--x", ((Math.random() - .5) * 40) + "vw"); c.style.setProperty("--r", (Math.random() * 900 - 450) + "deg");
-    c.style.setProperty("--d", (1.8 + Math.random() * 1.6) + "s"); c.style.animationDelay = (Math.random() * .4) + "s";
-    document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
-  }
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 450); }, 8000);
 }
 
 const STEPS = [["account", "Checking your account"], ["prices", "Downloading today's prices"], ["market", "Checking the overall market"],
@@ -1227,7 +1338,8 @@ function renderScan(){
     const g = sym => GORDER.indexOf((rows[sym] || {group: "skip"}).group);
     const order = mode === "results" ? [...list].sort((a, b) => g(a) - g(b)) : list;
     chips.innerHTML = order.map((sym, i) => { const r = rows[sym];
-      return `<button class="chip-live ${r ? "g-" + r.group : ""}" style="--i:${i}" data-sym="${esc(sym)}" title="${esc(sym + (r ? ": " + r.label : ""))}">${esc(sym)}</button>`; }).join("");
+      const gl = r ? ({buy: "✓", own: "●", wait: "◷"})[r.group] || "" : "";
+      return `<button class="chip-live ${r ? "g-" + r.group : ""}" style="--i:${i}" data-sym="${esc(sym)}" title="${esc(sym + (r ? ": " + r.label : ""))}" aria-label="${esc(sym + (r ? ", " + r.label : ""))}">${gl ? `<span class="cg" aria-hidden="true">${gl}</span>` : ""}${esc(sym)}</button>`; }).join("");
     chips.classList.toggle("reveal", mode === "results" && scanKey !== "" && !calm);
     scanKey = key;
   }
@@ -1657,6 +1769,7 @@ const TIPS = {
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
+  s_display: {t:"Display", x:"How the dashboard looks on this computer: calm screen (no moving numbers) and color-blind friendly colors.", h:"display"},
   ask:       {t:"Ask Claude", x:"Ask anything about your bot: why it bought or sold, why it's waiting, how you're doing. Claude reads only your bot's own records and can't change anything. The ✦ Explain buttons ask about one trade, stock or the market weather.", h:"ask-claude"},
   ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
   s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
@@ -1843,6 +1956,41 @@ $("saveMoney").onclick = () => post("/api/settings", {real_cap: +$("fCap").value
   .then(() => alert("Saved.")).catch(e => alert(e.message));
 
 // ---------- phone notifications & AI reviewer ----------
+// ---------- sections (views) ----------
+const VIEWS = ["home", "holdings", "history", "bot", "ask"];
+function showView(v, focus){
+  if (!VIEWS.includes(v)) v = "home";
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.dataset.v === v));
+  document.querySelectorAll("#sidenav [data-view]").forEach(a => { const on = a.dataset.view === v; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  try { localStorage.setItem("asb_view", v); } catch {}
+  if (focus) window.scrollTo({top: 0});
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("#sidenav [data-view], [data-goview]"); if (!a) return;
+  e.preventDefault(); showView(a.dataset.view || a.dataset.goview, true);
+});
+window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+showView(location.hash.slice(1) || prefGet("asb_view") || "home");
+$("navSettings").onclick = e => { e.preventDefault(); $("openSettings").click(); };
+$("learn2").onclick = () => $("openLearn").click();
+$("tour2").onclick = () => openTour();
+document.addEventListener("click", e => { const b = e.target.closest("[data-opensettings]"); if (!b) return;
+  $("openSettings").click(); setTimeout(() => { const t = document.querySelector(`[data-tip="${b.dataset.opensettings}"]`); t && t.scrollIntoView({block: "start"}); }, 250); });
+$("emergencyBtn").onclick = () => $("sellAllBtn").onclick();
+function renderHome(){
+  const ps = S.positions || [];
+  $("homeHold").innerHTML = !S.connected ? `<div class="empty">Connect a broker to start.</div>` : ps.length ? ps.map(p => {
+    const f = v => Math.max(0, Math.min(100, (v - p.stop) / (p.target - p.stop) * 100));
+    const bar = p.stop && p.target && p.target > p.stop ? `<div class="hm-bar" title="Safety stop ${money(p.stop,2)} · now ${money(p.price,2)} · target ${money(p.target,2)}"><i style="left:${f(p.price)}%"></i></div>` : `<small class="down">No safety stop</small>`;
+    return `<div class="hm-row"><span>${tk(p.symbol)}</span>${bar}<b class="num ${p.unrealized_pl >= 0 ? "up" : "down"}">${signed(p.unrealized_pl)}</b></div>`; }).join("")
+    : `<div class="empty">You don't own any stocks right now. The bot buys only when its rules line up, so quiet days are normal.</div>`;
+  const items = (S.activity || []).slice(0, 5);
+  $("homeFeed").innerHTML = items.length ? items.map(i => `<li class="k-${i.kind}"><div class="ic">${ICONS[i.kind]||"·"}</div>
+    <div><div class="t">${linkSym(i.title, i.symbol)}</div><div class="when">${ago(i.time)}</div></div></li>`).join("")
+    : `<li><div></div><div class="d">Nothing yet. Press Start, or Check now, and the bot reports here in plain English.</div></li>`;
+}
+
 // ---------- Ask Claude (the explainer) ----------
 const hasAI = () => !!(S && S.ai && S.ai.has_key);
 function xbtn(kind, sym, id, question){
@@ -1859,6 +2007,7 @@ const ASK_CHIPS = ["Why didn't the bot buy anything today?", "How am I doing thi
 function renderAsk(){
   const show = hasAI();
   $("askCard").hidden = !show;
+  $("askOff").hidden = show;
   if (!show) return;
   if (!$("askChips").dataset.done) {
     $("askChips").dataset.done = "1";
@@ -1885,8 +2034,9 @@ function drawAskLog(){
 async function askClaude(question, about){
   question = String(question || "").trim();
   if (!question || ASK.busy) return;
+  showView("ask");
   $("askCard").hidden = false;
-  $("askCard").scrollIntoView({behavior: "smooth", block: "center"});
+  $("askCard").scrollIntoView({behavior: calm ? "auto" : "smooth", block: "center"});
   const history = ASK.log.filter(m => m.role !== "error").slice(-6);
   ASK.log.push({role: "user", text: question}); ASK.busy = true; drawAskLog();
   try {
@@ -1925,11 +2075,17 @@ function renderPhoneAI(){
   if (!show) return;
   const r = a.recent || [];
   $("aiNote").textContent = !a.has_key ? "Add your Anthropic API key in Settings to turn it on."
-    : (a.mode === "block" ? "It can stop buys. " : "Advice only: the rules still decide. ")
+    : (a.error ? `The last review didn't run (${a.error}), so that buy followed the bot's rules only. ` : "")
+      + (a.mode === "block" ? "Mode: Can stop buys. It can only stop a buy, never add one. " : "Mode: Advice only. The rules still decide. ")
       + (r.length ? `${a.blocked} of ${a.reviewed} buys flagged so far.` : "No buys to review yet. It reviews each buy the rules pick.");
   $("aiList").innerHTML = r.map(x => `<li><span class="ai-v ${x.verdict}">${x.verdict === "allow" ? "OK" : (a.mode === "block" && x.mode === "block" ? "Stopped" : "Would stop")}</span>
     <div><b>${esc(x.symbol)}</b> <small>${new Date(x.time).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}${x.watch_only ? " · watch only" : ""}</small><br>${esc(x.verdict === "block" ? x.reason : (x.explain || x.reason))}</div></li>`).join("");
 }
+function setPref(k, on){ try { localStorage.setItem(k, on ? "on" : "off"); } catch {} }
+function syncDisplay(){ $("tCalm").setAttribute("aria-checked", calm); $("tCb").setAttribute("aria-checked", document.documentElement.classList.contains("cb")); }
+$("tCalm").onclick = () => { calm = !calm; setPref("asb_motion", !calm); document.documentElement.classList.toggle("calm", calm); syncDisplay(); };
+$("tCb").onclick = () => { const on = !document.documentElement.classList.contains("cb"); setPref("asb_cb", on); document.documentElement.classList.toggle("cb", on); syncDisplay(); if (S) render(); };
+syncDisplay();
 $("tPhone").onclick = () => post("/api/phone/setup", {on: !(S.phone && S.phone.on)}).catch(e => alert(e.message));
 $("phoneKinds").querySelectorAll("input").forEach(cb => cb.onchange = () =>
   post("/api/phone/setup", {kinds: [...$("phoneKinds").querySelectorAll("input:checked")].map(x => x.value)}).catch(e => alert(e.message)));

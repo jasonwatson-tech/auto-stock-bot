@@ -17,8 +17,8 @@ import secrets
 from brokers_common import http
 
 SERVER = "https://ntfy.sh"
-PRIORITY = {"approvals": 5, "problems": 4, "trades": 3, "daily": 2}
-TAGS = {"approvals": ["warning"], "problems": ["rotating_light"], "trades": ["chart_with_upwards_trend"], "daily": ["memo"]}
+PRIORITY = {"approvals": 5, "problems": 4, "trades": 3, "practice": 2, "daily": 2}
+TAGS = {"practice": ["chart_with_upwards_trend"], "approvals": ["warning"], "problems": ["rotating_light"], "trades": ["chart_with_upwards_trend"], "daily": ["memo"]}
 
 
 def new_topic() -> str:

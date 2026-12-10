@@ -422,11 +422,13 @@ class Engine:
             return
         if not force and not (st.get("phone_on") and st.get("phone_topic") and group in st.get("phone_kinds", [])):
             return
-        prefix = "REAL MONEY: " if self.is_real and group in ("trades", "approvals") else ""
+        prefix = "REAL MONEY: " if self.is_real and group in ("trades", "approvals") else ("Practice: " if group == "trades" else "")
+        # practice trades arrive quietly (ntfy priority 2); real-money trades and anything needing action are louder
+        send_as = "practice" if group == "trades" and not self.is_real else group
 
         def go():
             try:
-                NOTIFY.send(st.get("phone_topic"), prefix + title, body or title, group)
+                NOTIFY.send(st.get("phone_topic"), prefix + title, body or title, send_as)
                 self.phone_error = None
             except Exception as ex:
                 self.phone_error = str(ex)

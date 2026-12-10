@@ -167,3 +167,15 @@ def test_certificate_retry(monkeypatch):
     monkeypatch.setattr(BC, "prime_windows_certificates", lambda url: True)
     assert BC.http("GET", "https://example.com/x", params={"a": 1}) == {"ok": True}
     assert calls == ["https://example.com/x?a=1", "https://example.com/x?a=1"]
+
+
+def test_practice_trades_are_labeled_and_quiet(tmp_path, monkeypatch):
+    app, e = _engine(tmp_path, monkeypatch, type("B", (), {"is_real": False, "name": "Alpaca"})())
+    got = []
+    monkeypatch.setattr(app.NOTIFY, "send", lambda topic, title, msg, group: got.append((title, group)))
+    monkeypatch.setattr(app.threading, "Thread", lambda target, daemon=True: type("T", (), {"start": lambda self: target()})())
+    e.settings.update(phone_on=True, phone_topic="stocks-1234-5678", phone_kinds=["trades", "problems"])
+    e.event("buy", "Bought 6 WMT", "x")
+    e.event("warn", "Missed a check", "x")
+    assert got == [("Practice: Bought 6 WMT", "practice"), ("Missed a check", "problems")]
+    assert NOTIFY.PRIORITY["practice"] < NOTIFY.PRIORITY["trades"]
