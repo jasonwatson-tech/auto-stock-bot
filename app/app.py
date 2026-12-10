@@ -52,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.11.2"
+APP_VERSION = "1.11.3"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -622,6 +622,14 @@ class Engine:
                     check = {"bot_would_buy_on_its_rules": bool(setup), "reason": why if not setup else setup.reason}
                     if setup:
                         check.update(entry=setup.entry, safety_stop=round(setup.stop, 2), target=round(setup.target, 2))
+                    try:
+                        spy = self._cached("spy_bars_ai", 1800, lambda: b.daily_bars([C.MARKET_FILTER_SYMBOL], now - timedelta(days=430), now - timedelta(minutes=16)).get(C.MARKET_FILTER_SYMBOL) or [])
+                        sp = b.latest_prices([C.MARKET_FILTER_SYMBOL]).get(C.MARKET_FILTER_SYMBOL) or (spy[-1]["close"] if spy else 0)
+                        ok, mwhy = S.market_ok([x for x in spy if x["t"].astimezone(bot.NY).date() < today], sp)
+                        check["market_weather_allows_buying"], check["market_weather"] = ok, mwhy
+                    except Exception:
+                        pass
+                    check["trading_style"] = S.profile().get("name")
                     if not f["on_bot_watchlist"]:
                         check["note"] = "Not on the bot's watchlist, so the bot won't look at it unless it's added in Settings."
                     f["rules_check"] = check

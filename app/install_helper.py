@@ -15,7 +15,7 @@ import features as F
 
 HERE = Path(__file__).resolve().parent
 NAME = "Auto Stock Bot"
-VERSION = "1.11.2"
+VERSION = "1.11.3"
 REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AutoStockBot"
 LAUNCHER = HERE / f"Start {NAME}.bat"
 UNINSTALLER = HERE / f"Uninstall {NAME}.bat"
