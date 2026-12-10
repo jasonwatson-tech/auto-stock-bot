@@ -6,6 +6,12 @@ settings.json
 journal.json
 notices.json
 expectations.json
+schwab_tokens.json
+webull_token.json
+equity_history_*.json
+order_tags_*.json
+ibkr_*.json
+ALLOW_REAL_MONEY
 logs/
 *.log
 *.csv
