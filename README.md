@@ -27,7 +27,7 @@
 Auto Stock Bot buys and sells US stocks for you, following a careful set of rules, and explains everything it does in plain English. It connects to a free [Alpaca](https://alpaca.markets) **paper trading** account. The prices are real, but the money is pretend, so you can learn how trading works without risking a cent.
 
 > [!IMPORTANT]
-> **Practice money only. Not financial advice.** Auto Stock Bot is an educational tool. It refuses real-money keys and only works with Alpaca paper accounts. Nothing here is a recommendation to buy or sell any investment, and practice results don't guarantee anything with real money.
+> **Practice money only. Not financial advice.** Auto Stock Bot is an educational tool. It refuses real-money accounts and only works with practice (paper) accounts at Alpaca, Webull, Tradier or Interactive Brokers. Nothing here is a recommendation to buy or sell any investment, and practice results don't guarantee anything with real money.
 
 ## Watch: install and use it in 80 seconds
 
