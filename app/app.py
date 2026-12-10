@@ -52,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.11.1"
+APP_VERSION = "1.11.2"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -495,7 +495,7 @@ class Engine:
                 "reviewed": len(self.ai_reviews)}
 
     # ---- AI explainer: answers questions about the bot from its own records -----
-    def explain_facts(self, about=None) -> str:
+    def explain_facts(self, about=None, question: str = "") -> str:
         """The bot's current facts as compact JSON for the explainer. Nothing secret (no keys, no account number)."""
         st = self.state()
         cut = lambda x, n=300: (str(x)[:n] if x is not None else None)
@@ -553,7 +553,87 @@ class Engine:
                 facts["about"]["daily_closes_last_20"] = [[b["t"].astimezone(bot.NY).date().isoformat(), round(b["close"], 2)] for b in bars[-20:]]
             except Exception as ex:
                 log.info("Explainer: couldn't add details for %s: %s", sym, ex)
+        if self.broker and question:
+            asked = [t for t in self.tickers_in(question) if t != sym]
+            if asked:
+                facts["stocks_asked_about"] = []
+                for t in asked:
+                    try:
+                        facts["stocks_asked_about"].append(self._cached("askstock:" + t, 300, lambda t=t: self.stock_facts(t)))
+                    except Exception as ex:
+                        log.info("Explainer: couldn't look up %s: %s", t, ex)
         return json.dumps(facts, default=str, separators=(",", ":"))[:60000]
+
+    TICKER_WORDS = {"I", "A", "AM", "PM", "OK", "US", "USA", "AI", "ETF", "IPO", "CEO", "API", "ATR", "SMA", "EPS", "PE",
+                    "THE", "AND", "OR", "IS", "IT", "MY", "ME", "TO", "IN", "ON", "AT", "OF", "DO", "BE", "SO", "IF", "NO",
+                    "YES", "BUY", "SELL", "WHY", "HOW", "WHAT", "NYSE", "LOL", "FYI", "ASAP", "S", "P", "Q", "UTC", "CT", "ET"}
+
+    def tickers_in(self, text: str) -> list[str]:
+        """Stock symbols the person mentioned: $TUSK, TUSK, or a known symbol in any case."""
+        text = str(text or "")
+        found = [m.upper() for m in re.findall(r"\$([A-Za-z]{1,5}(?:\.[A-Za-z])?)\b", text)]
+        found += [m for m in re.findall(r"\b([A-Z]{1,5}(?:\.[A-Z])?)\b", text) if m not in self.TICKER_WORDS]
+        known = set(C.WATCHLIST) | {p.get("symbol") for p in (self._cache.get("live", (0, {}))[1] or {}).get("positions", [])}
+        found += [w.upper() for w in re.findall(r"\b([A-Za-z]{2,5})\b", text) if w.upper() in known and w.upper() not in self.TICKER_WORDS]
+        out = []
+        for t in found:
+            if t not in out:
+                out.append(t)
+        return out[:3]
+
+    def stock_facts(self, sym: str) -> dict:
+        """What the explainer needs to talk about any stock: trend, moves, earnings, news, and the bot's own rules check."""
+        b = self.broker
+        f = {"symbol": sym, "on_bot_watchlist": sym in C.WATCHLIST, "industry": sector(sym) or None,
+             "about": (DESCRIPTIONS.get(sym) or "")[:400] or None}
+        try:
+            a = b.asset(sym)
+            f["name"], f["exchange"], f["tradable"] = a.get("name"), a.get("exchange"), a.get("tradable")
+        except Exception as ex:
+            return {"symbol": sym, "found": False, "note": f"No stock with the symbol {sym} was found ({str(ex)[:80]})."}
+        now = datetime.now(timezone.utc)
+        try:
+            bars = b.daily_bars([sym], now - timedelta(days=430), now - timedelta(minutes=16)).get(sym) or []
+        except Exception:
+            bars = []
+        today = now.astimezone(bot.NY).date()
+        done = [x for x in bars if x["t"].astimezone(bot.NY).date() < today]
+        price = None
+        try:
+            price = b.latest_prices([sym]).get(sym)
+        except Exception:
+            pass
+        price = price or (bars[-1]["close"] if bars else None)
+        f["price"] = round(price, 2) if price else None
+        if done:
+            rows = S.add_indicators(done)
+            last = rows[-1]
+            r = lambda v: round(v, 2) if v is not None else None
+            f.update({"previous_close": r(last["close"]), "avg_50_day": r(last["sma_mid"]), "avg_200_day": r(last["sma_long"]),
+                      "typical_daily_move_atr": r(last["atr"]),
+                      "typical_daily_move_pct": r(last["atr"] / last["close"] * 100) if last["atr"] else None,
+                      "change_3_months_pct": r(last["ret_63"] * 100) if last["ret_63"] is not None else None,
+                      "high_52_weeks": r(max(x["high"] for x in done[-252:])), "low_52_weeks": r(min(x["low"] for x in done[-252:])),
+                      "avg_daily_dollar_volume": round(sum(x["close"] * x.get("volume", 0) for x in done[-20:]) / min(20, len(done))),
+                      "closes_last_10_days": [[x["t"].astimezone(bot.NY).date().isoformat(), r(x["close"])] for x in done[-10:]]})
+            if price:
+                try:
+                    setup, why = S.evaluate(sym, done, price)
+                    check = {"bot_would_buy_on_its_rules": bool(setup), "reason": why if not setup else setup.reason}
+                    if setup:
+                        check.update(entry=setup.entry, safety_stop=round(setup.stop, 2), target=round(setup.target, 2))
+                    if not f["on_bot_watchlist"]:
+                        check["note"] = "Not on the bot's watchlist, so the bot won't look at it unless it's added in Settings."
+                    f["rules_check"] = check
+                except Exception as ex:
+                    f["rules_check"] = {"note": f"couldn't run the rules check: {ex}"}
+        ear = (self.earnings.get("by_symbol") or {}).get(sym)
+        f["next_earnings"] = ear.get("date") if ear else "not in the bot's earnings calendar (it only tracks its own stocks)"
+        try:
+            f["news"] = [{"date": str(n.get("time", ""))[:10], "headline": n.get("headline", "")[:200]} for n in b.news(sym, 5)]
+        except Exception:
+            f["news"] = []
+        return f
 
     def ask_ai(self, question: str, about=None, history=None) -> dict:
         key = os.getenv("ANTHROPIC_API_KEY", "").strip()
@@ -562,7 +642,7 @@ class Engine:
         q = str(question or "").strip()
         if not q:
             raise ValueError("Type a question first.")
-        res = AI.explain(key, q, self.explain_facts(about), history if isinstance(history, list) else [])
+        res = AI.explain(key, q, self.explain_facts(about, q), history if isinstance(history, list) else [])
         log.info("Explainer answered a question (%s tokens)", res.get("tokens"))
         return {"answer": res["answer"]}
 

@@ -86,3 +86,15 @@ def test_retries_without_thinking_setting(monkeypatch):
     monkeypatch.setattr(AI, "http", fake)
     assert AI.explain("sk-ant-x", "q", "{}")["answer"] == "Fine."
     assert len(calls) == 2 and "thinking" not in calls[1] and calls[1]["max_tokens"] >= 4000
+
+
+def test_explainer_looks_up_stocks_you_ask_about(tmp_path, monkeypatch):
+    import app
+    _, e = _engine(tmp_path, monkeypatch, app.DemoBroker())
+    assert e.tickers_in("Should I buy TUSK?") == ["TUSK"]
+    assert e.tickers_in("what about $nke and msft") == ["NKE", "MSFT"]
+    assert e.tickers_in("Is the market OK? I AM asking") == []
+    facts = json.loads(e.explain_facts(None, "Should I buy WMT?"))
+    w = facts["stocks_asked_about"][0]
+    assert w["symbol"] == "WMT" and w["on_bot_watchlist"] and "rules_check" in w and w["price"]
+    assert "NO buy button" in AI.APP_GUIDE and "Never invent" in AI.EXPLAIN_SYSTEM
