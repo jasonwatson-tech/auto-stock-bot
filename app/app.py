@@ -52,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.10.0"
+APP_VERSION = "1.10.1"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -1291,6 +1291,7 @@ class Engine:
         }
         out["phone"] = {"on": self.settings.get("phone_on"), "topic": self.settings.get("phone_topic"),
                         "link": NOTIFY.subscribe_link(self.settings["phone_topic"]) if self.settings.get("phone_topic") else None,
+                        "app_link": NOTIFY.app_link(self.settings["phone_topic"]) if self.settings.get("phone_topic") else None,
                         "kinds": self.settings.get("phone_kinds", []), "error": self.phone_error}
         out["ai"] = self.ai_state()
         out["computer"] = {
@@ -1987,6 +1988,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             html = (WEB / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN).replace("__APP_NAME__", APP_NAME)
             return self._send(200, html.encode(), "text/html; charset=utf-8")
+        if self.path == "/qrcode.js":
+            return self._send(200, (WEB / "qrcode.js").read_bytes(), "text/javascript; charset=utf-8")
         if self.path.split("#")[0] in ("/help", "/help.html"):
             return self._send(200, (WEB / "help.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/state":
@@ -2164,6 +2167,8 @@ class Handler(BaseHTTPRequestHandler):
                 e.settings["phone_kinds"] = [k for k in body["kinds"] if k in NOTIFY.PRIORITY]
             if body.get("new_topic"):
                 e.settings["phone_topic"] = NOTIFY.new_topic()
+            if "topic" in body:
+                e.settings["phone_topic"] = NOTIFY.clean_topic(body["topic"])
             save_settings(e.settings)
         elif path == "/api/phone/test":
             if not e.settings.get("phone_topic"):

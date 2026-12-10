@@ -103,7 +103,12 @@
   .ai-list small{color:var(--muted)}
   .kindrow{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
   .kindrow label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
-  .topicbox{font-family:ui-monospace,Consolas,monospace;background:#f1efea;border-radius:8px;padding:6px 10px;user-select:all;word-break:break-all}
+  .phonepair{display:flex;gap:14px;align-items:flex-start;margin:8px 0 4px}
+  .phonepair p{margin:0 0 6px}
+  .qrbox{flex:none;text-align:center;background:#fff;border:1px solid var(--line,#e5e2db);border-radius:10px;padding:6px}
+  .qrbox svg{display:block;width:132px;height:132px}
+  .qrbox small{color:var(--muted);font-size:12px}
+  .topicbox{font-family:ui-monospace,Consolas,monospace;background:#f1efea;border-radius:8px;padding:6px 10px;user-select:all;overflow-wrap:anywhere}
   .k-idle .ic,.k-settings .ic{background:#f1efea;color:var(--muted)}
   .k-warn .ic,.k-cancel .ic{background:var(--amber-soft);color:var(--amber)}
   .k-error .ic,.k-stop .ic{background:var(--red-soft);color:var(--red)}
@@ -590,7 +595,16 @@
   <div id="phoneSetup" hidden>
     <ol style="font-size:14px;padding-left:20px;margin:8px 0">
       <li>Install the free <b>ntfy</b> app: <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> · <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a>.</li>
-      <li>In the app, tap <b>+</b> (Subscribe to topic) and type this name exactly. It's private to you, like a password:<div class="topicbox" id="phoneTopic" style="margin-top:6px"></div></li>
+      <li>Connect it to your bot:
+        <div class="phonepair">
+          <div class="qrbox"><div id="phoneQR"></div><small>Android</small></div>
+          <div>
+            <p><b>Android:</b> open your phone's camera, point it at this code and tap the link. ntfy opens and connects by itself.</p>
+            <p><b>iPhone:</b> in ntfy, tap <b>+</b> and type your private name:</p>
+            <div class="topicbox" id="phoneTopic"></div>
+          </div>
+        </div>
+      </li>
       <li>Press <b>Send a test</b> below.</li>
     </ol>
     <div class="kindrow" id="phoneKinds">
@@ -602,6 +616,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">
       <button class="btn go" id="phoneTest" style="padding:8px 14px;font-size:14px">Send a test</button>
       <button class="btn ghost" id="phoneNew" style="padding:8px 14px;font-size:14px">Make a new private name</button>
+      <button class="btn ghost" id="phoneOwn" style="padding:8px 14px;font-size:14px">Choose my own name</button>
     </div>
     <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Messages travel through ntfy.sh's servers and say only the stock, what happened and the amounts. Anyone who knows your private name could read them, so don't share it.</p>
     <p class="err-text" id="phoneErr" style="min-height:0"></p>
@@ -747,6 +762,7 @@
   </div>
 </div>
 
+<script src="/qrcode.js"></script>
 <script>
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
@@ -1802,11 +1818,17 @@ $("saveMoney").onclick = () => post("/api/settings", {real_cap: +$("fCap").value
   .then(() => alert("Saved.")).catch(e => alert(e.message));
 
 // ---------- phone notifications & AI reviewer ----------
+function drawPhoneQR(link){
+  try { const q = qrcode(0, "M"); q.addData(link); q.make();
+    $("phoneQR").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+    drawPhoneQR.last = link; } catch (e) { $("phoneQR").textContent = ""; }
+}
 function renderPhoneAI(){
   const ph = S.phone || {}, a = S.ai || {};
   $("tPhone").setAttribute("aria-checked", !!ph.on);
   $("phoneSetup").hidden = !ph.on;
   $("phoneTopic").textContent = ph.topic || "";
+  if (ph.app_link && ph.app_link !== drawPhoneQR.last && window.qrcode) drawPhoneQR(ph.app_link);
   $("phoneKinds").querySelectorAll("input").forEach(cb => { if (document.activeElement !== cb) cb.checked = (ph.kinds || []).includes(cb.value); });
   $("phoneErr").textContent = ph.error ? "Last notification failed: " + ph.error : "";
   $("aiMode").querySelectorAll("button").forEach(b => { const on = b.dataset.m === a.mode; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
@@ -1831,7 +1853,8 @@ $("phoneKinds").querySelectorAll("input").forEach(cb => cb.onchange = () =>
 $("phoneTest").onclick = async () => { $("phoneErr").textContent = ""; $("phoneTest").disabled = true;
   try { await post("/api/phone/test", {}); $("phoneErr").textContent = ""; alert("Sent. Check your phone."); } catch (e) { $("phoneErr").textContent = e.message; }
   finally { $("phoneTest").disabled = false; } };
-$("phoneNew").onclick = () => { if (confirm("Make a new private name? You'll need to subscribe to the new one in the ntfy app.")) post("/api/phone/setup", {new_topic: true}).catch(e => alert(e.message)); };
+$("phoneOwn").onclick = () => { const n = prompt("Type the name you want. Pick something others won't guess, because anyone who knows it can read your alerts.", (S.phone || {}).topic || ""); if (n !== null && n.trim()) post("/api/phone/setup", {topic: n.trim()}).catch(e => alert(e.message)); };
+$("phoneNew").onclick = () => { if (confirm("Make a new private name? You'll need to connect ntfy again with the new code or name.")) post("/api/phone/setup", {new_topic: true}).catch(e => alert(e.message)); };
 $("aiMode").querySelectorAll("button").forEach(b => b.onclick = () => {
   if (b.dataset.m === "block" && !confirm("Let the AI reviewer stop buys?\n\nWhen it finds a reason not to buy (bad news, earnings soon), the bot skips that buy. It can never add a trade.")) return;
   post("/api/settings", {ai_mode: b.dataset.m}).catch(e => alert(e.message));

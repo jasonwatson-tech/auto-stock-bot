@@ -76,7 +76,15 @@ def test_reviewer_can_only_stop_buys(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- phone notifications
 def test_topic_and_send(monkeypatch):
     t = NOTIFY.new_topic()
-    assert t.startswith("autostockbot-") and len(t) == 29 and NOTIFY.new_topic() != t
+    import re
+    assert re.fullmatch(r"stocks-\d{4}-\d{4}", t) and NOTIFY.new_topic() != t
+    assert NOTIFY.clean_topic(" auto-stock-bot-rules-86 ") == "auto-stock-bot-rules-86"
+    for bad in ("", "abc", "has space", "a/b", "x" * 65):
+        try:
+            NOTIFY.clean_topic(bad); assert False, bad
+        except ValueError:
+            pass
+    assert NOTIFY.app_link(t) == f"ntfy://ntfy.sh/{t}?display=Auto%20Stock%20Bot"
     sent = {}
     monkeypatch.setattr(NOTIFY, "http", lambda m, url, **kw: sent.update(url=url, **kw))
     NOTIFY.send(t, "Bought 6 WMT", "Limit $125.69", "approvals")

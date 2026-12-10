@@ -135,7 +135,7 @@ Click a stock for what the company does, a 3-month chart with your buy, stop and
 - A plain-English activity feed and finished-trade history, with notes and Excel export.
 - Market weather, holiday and half-day warnings, and a health light that tells you if anything needs attention.
 - Pop-up alerts, starting with Windows, keeping the PC awake, and one-click Restart.
-- **Phone alerts (optional):** buys, sales, "approve this buy?" requests, problems and an end-of-day summary on your phone through the free ntfy app.
+- **Phone alerts (optional):** buys, sales, "approve this buy?" requests, problems and an end-of-day summary on your phone through the free ntfy app. On Android, scan a QR code to connect.
 - **AI reviewer (optional):** before each buy, Claude reads the stock's latest news and earnings date and can advise or stop the buy. It can never add a trade or change sizes and stops. You'll need your own Anthropic API key.
 - **Self-check:** if the bot ever misses a scheduled check, it notices within a few minutes and restarts its timer.
 - Short lessons and a full, searchable Help guide.
