@@ -26,6 +26,9 @@ import traceback
 import urllib.parse
 import urllib.request
 import webbrowser
+
+import ai as AI
+import notify as NOTIFY
 from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -49,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.10.0"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -69,6 +72,10 @@ CHECK_CHOICES = (15, 30, 60)
 # Real-money limits: (setting, lowest, highest, default)
 REAL_LIMITS = (("real_cap", 50, 1_000_000, 1000), ("real_daily_loss", 10, 100_000, 50), ("real_risk_pct", 0.1, 1.0, 0.5))
 APPROVAL_MINUTES = 15   # a buy waiting for your OK expires after this long
+AI_MODES = ("off", "advise", "block")   # AI reviewer: off / gives its opinion only / can stop a buy
+AI_LOG = HERE / "ai_reviews.json"
+EVENT_GROUP = {"buy": "trades", "sell": "trades", "lock": "trades", "approve": "approvals",
+               "alarm": "problems", "warn": "problems", "problem": "problems", "summary": "daily"}
 
 
 # ---------------------------------------------------------------------------
@@ -78,7 +85,8 @@ def load_settings() -> dict:
     s = {"watch_only": True, "was_running": False, "earnings_blackout": [],
          "keep_awake": True, "start_with_windows": False, "tour_done": False, "check_every_min": 30, "strategy": "dip",
          "auto_earnings": True, "lock_gains": False, "watchlist_add": [], "watchlist_remove": [],
-         "real_money_on": False, "real_cap": 1000, "real_daily_loss": 50, "real_risk_pct": 0.5, "ask_before_buy": True}
+         "real_money_on": False, "real_cap": 1000, "real_daily_loss": 50, "real_risk_pct": 0.5, "ask_before_buy": True,
+         "phone_on": False, "phone_topic": "", "phone_kinds": ["trades", "approvals", "problems", "daily"], "ai_mode": "off"}
     try:
         s.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except (FileNotFoundError, ValueError):
@@ -120,6 +128,11 @@ def apply_settings(s: dict) -> dict:
             s[k] = float(default)
     if not real_money_unlocked():
         s["real_money_on"] = False
+    s["phone_on"] = bool(s.get("phone_on"))
+    s["phone_topic"] = str(s.get("phone_topic") or "")[:80]
+    s["phone_kinds"] = [k for k in (s.get("phone_kinds") or []) if k in NOTIFY.PRIORITY]
+    if s.get("ai_mode") not in AI_MODES:
+        s["ai_mode"] = "off"
     C.REAL_MONEY_CAP = s["real_cap"]
     C.REAL_DAILY_LOSS_DOLLARS = s["real_daily_loss"]
     C.REAL_RISK_PCT = s["real_risk_pct"]
@@ -168,6 +181,13 @@ class Engine:
         self.events_cal = []             # upcoming holidays / half days
         self.approvals = {}              # real money: buys waiting for your OK, by ticker
         self._managed = (0.0, set())     # real money: (when, the bot's own stocks)
+        self.phone_error = None          # last problem sending a phone notification
+        self._fail_streak, self._fail_told = 0, False
+        try:
+            self.ai_reviews = json.loads(AI_LOG.read_text(encoding="utf-8"))[-200:]
+        except (FileNotFoundError, ValueError):
+            self.ai_reviews = []
+        self.ai_error = None
         self.weather = None
         self.expectation = None          # what the backtest predicts for the active style
         try:
@@ -239,27 +259,61 @@ class Engine:
 
     # ---- loop ----------------------------------------------------------
     def _loop(self):
-        while self.running:
-            self._check()
-            if not self.running:
-                break
-            secs = C.RUN_EVERY_MIN * 60
+        me = threading.current_thread()
+        while self.running and self.thread is me:   # a replacement loop (from the watchdog) takes over cleanly
             try:
-                clock = self.broker.clock()
-                if not clock["is_open"]:
-                    secs = max(60, (clock["next_open"] - clock["now"]).total_seconds() + 5 * 60)
-            except Exception:
-                secs = 300
-            self.next_check = datetime.now(timezone.utc) + timedelta(seconds=secs)
-            self.wake_at = None
-            while self.running and not self.wake.is_set():
-                target = self.wake_at or self.next_check
-                left = (target - datetime.now(timezone.utc)).total_seconds()
-                if left <= 0:
+                self._loop_beat = time.time()
+                self._check()
+                if not self.running:
                     break
-                self.wake.wait(min(left, 30))
-            self.wake.clear()
-        self.next_check = None
+                secs = C.RUN_EVERY_MIN * 60
+                try:
+                    clock = self.broker.clock()
+                    if not clock["is_open"]:
+                        secs = max(60, (clock["next_open"] - clock["now"]).total_seconds() + 5 * 60)
+                except Exception as ex:
+                    log.warning("Couldn't read the market clock (%s); trying again in 5 minutes", ex)
+                    secs = 300
+                self.next_check = datetime.now(timezone.utc) + timedelta(seconds=secs)
+                self.wake_at = None
+                log.info("Next check at %s", self.next_check.astimezone(bot.TZ).strftime("%a %I:%M %p Central"))
+                while self.running and not self.wake.is_set() and self.thread is me:
+                    self._loop_beat = time.time()
+                    target = self.wake_at or self.next_check
+                    left = (target - datetime.now(timezone.utc)).total_seconds()
+                    if left <= 0:
+                        break
+                    self.wake.wait(min(left, 30))
+                self.wake.clear()
+            except Exception as ex:   # never let the loop die quietly
+                log.error("Check loop error: %s\n%s", ex, traceback.format_exc())
+                time.sleep(30)
+        if self.thread is me:
+            self.next_check = None
+
+    def _watchdog(self):
+        """Runs every minute from the monitor: makes sure the checking loop is alive and on time."""
+        if not self.running or self.checking:
+            return
+        now = time.time()
+        alive = bool(self.thread and self.thread.is_alive())
+        late = self.next_check is not None and (datetime.now(timezone.utc) - self.next_check).total_seconds() > 180
+        stuck = alive and now - getattr(self, "_loop_beat", now) > 300
+        if alive and not late and not stuck:
+            return
+        why = "stopped" if not alive else "is late" if late else "stopped responding"
+        if alive:   # write down exactly where it was, so the cause can be fixed
+            frame = sys._current_frames().get(self.thread.ident)
+            if frame is not None:
+                log.error("Watchdog: the check loop %s. It was here:\n%s", why, "".join(traceback.format_stack(frame)))
+        else:
+            log.error("Watchdog: the check loop %s", why)
+        self._restarts = getattr(self, "_restarts", 0) + 1
+        self.add("warn", "The bot missed a check, so it restarted its timer",
+                 "It's checking the market now. If this keeps happening, tell us.")
+        self.notify("The bot missed a market check", "It restarted its timer and is checking now.", kind="problem")
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
 
     def _set_step(self, step):
         self.check_step = step
@@ -273,7 +327,8 @@ class Engine:
             dry = self.settings["watch_only"] or (self.is_real and not self.settings.get("real_money_on"))   # real money off: look only
             summary = bot.run_once(self.broker, dry_run=dry, progress=self._set_step,
                                    approve=self._ask_approval if self.is_real else None,
-                                   waiting_approval=set(self.approvals))
+                                   waiting_approval=set(self.approvals),
+                                   reviewer=self._ai_review if self.settings.get("ai_mode", "off") != "off" else None)
             self.last_check = datetime.now(timezone.utc)
             self.last_scan = scan_results(summary, self.last_check)
             for kind, title, detail, sym in describe(summary):
@@ -356,6 +411,88 @@ class Engine:
     def event(self, kind, title, body="", symbol=None):
         self._event_id += 1
         self.events.append({"id": self._event_id, "kind": kind, "title": title, "body": body, "symbol": symbol})
+        self.notify(title, body, kind=kind)
+
+    # ---- phone notifications ----------------------------------------------
+    def notify(self, title, body="", kind="problem", force=False):
+        """Sends a phone notification in the background, if the person turned them on for this kind."""
+        group = EVENT_GROUP.get(kind, kind)
+        st = self.settings
+        if isinstance(self.broker, DemoBroker) and not force:
+            return
+        if not force and not (st.get("phone_on") and st.get("phone_topic") and group in st.get("phone_kinds", [])):
+            return
+        prefix = "REAL MONEY: " if self.is_real and group in ("trades", "approvals") else ""
+
+        def go():
+            try:
+                NOTIFY.send(st.get("phone_topic"), prefix + title, body or title, group)
+                self.phone_error = None
+            except Exception as ex:
+                self.phone_error = str(ex)
+                log.warning("Phone notification failed: %s", ex)
+        if force:
+            go()
+            if self.phone_error:
+                raise ValueError(f"Couldn't send it ({self.phone_error}).")
+        else:
+            threading.Thread(target=go, daemon=True).start()
+
+    def _daily_jobs(self):
+        """Tells the phone once if the broker can't be reached for 15 minutes while the bot runs."""
+        if self._fail_streak >= 15 and self.running and not self._fail_told:
+            self._fail_told = True
+            self.notify(f"Can't reach {self.bname}", "The bot couldn't reach your broker for 15 minutes. "
+                        "Check the computer's internet connection.", kind="problem")
+        if self._fail_streak == 0:
+            self._fail_told = False
+
+    # ---- AI reviewer ----------------------------------------------------------
+    def _ai_review(self, plan):
+        """Called by the bot before each buy. Returns None (no opinion) or the AI's verdict."""
+        mode = self.settings.get("ai_mode", "off")
+        key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+        if mode == "off" or not key:
+            return None
+        sym = plan["symbol"]
+        try:
+            news = self.broker.news(sym, limit=8)
+        except Exception:
+            news = []
+        earn = (self.earnings or {}).get("by_symbol", {}).get(sym) if isinstance(self.earnings, dict) else None
+        ctx = {"name": (DESCRIPTIONS.get(sym) or "").split(".")[0][:80] if DESCRIPTIONS.get(sym) else sym,
+               "sector": sector(sym), "news": news,
+               "earnings": f"{earn['date']} ({earn.get('when', '')})" if earn else None,
+               "price": plan["closes"][-1] if plan.get("closes") else None,
+               "today": datetime.now(bot.TZ).strftime("%A %B %d, %Y")}
+        try:
+            v = AI.review(key, plan, ctx)
+            self.ai_error = None
+        except Exception as ex:
+            self.ai_error = str(ex)
+            log.warning("AI reviewer couldn't review %s: %s", sym, ex)
+            self.add("ai", f"AI reviewer couldn't check {sym}", f"{ex}. The bot's normal rules decide this one.", sym)
+            return None
+        rec = {"time": datetime.now(timezone.utc).isoformat(), "symbol": sym, "mode": mode, "verdict": v["verdict"],
+               "reason": v["reason"], "explain": v["explain"], "entry": plan["entry"], "stop": plan["stop"],
+               "target": plan["target"], "watch_only": bool(plan.get("dry_run")), "tokens": v.get("tokens", 0)}
+        self.ai_reviews = (self.ai_reviews + [rec])[-200:]
+        try:
+            AI_LOG.write_text(json.dumps(self.ai_reviews), encoding="utf-8")
+        except OSError:
+            pass
+        if v["verdict"] == "block":
+            title = f"AI reviewer {'stopped' if mode == 'block' else 'would have stopped'} buying {sym}"
+            self.add("ai", title, v["reason"] + ("" if mode == "block" else " (Advice only: the bot's rules still decide.)"), sym)
+        else:
+            self.add("ai", f"AI reviewer: OK to buy {sym}", v["explain"] or v["reason"], sym)
+        return dict(v, enforced=(mode == "block"))
+
+    def ai_state(self) -> dict:
+        return {"mode": self.settings.get("ai_mode", "off"), "has_key": bool(os.getenv("ANTHROPIC_API_KEY", "").strip()),
+                "model": AI.MODEL, "error": self.ai_error, "recent": list(reversed(self.ai_reviews[-12:])),
+                "blocked": sum(1 for r in self.ai_reviews if r["verdict"] == "block"),
+                "reviewed": len(self.ai_reviews)}
 
     # ---- watching for sales and missing stops between checks -------------
     def _monitor(self):
@@ -374,8 +511,15 @@ class Engine:
                 self.refresh_expectation()
                 try:
                     self._watch_once()
+                    self._fail_streak = 0
                 except Exception as e:
+                    self._fail_streak += 1
                     log.warning("Monitor: %s", e)
+            try:
+                self._watchdog()
+                self._daily_jobs()
+            except Exception as e:
+                log.warning("Watchdog: %s", e)
             time.sleep(60)
 
     def _watch_once(self):
@@ -1145,6 +1289,10 @@ class Engine:
             "trades": read_trade_log(),
             "error": None,
         }
+        out["phone"] = {"on": self.settings.get("phone_on"), "topic": self.settings.get("phone_topic"),
+                        "link": NOTIFY.subscribe_link(self.settings["phone_topic"]) if self.settings.get("phone_topic") else None,
+                        "kinds": self.settings.get("phone_kinds", []), "error": self.phone_error}
+        out["ai"] = self.ai_state()
         out["computer"] = {
             "windows": F.IS_WINDOWS,
             "keep_awake_active": self.keep_awake.active,
@@ -1924,7 +2072,7 @@ class Handler(BaseHTTPRequestHandler):
             return e.protect(str(body.get("symbol", "")).upper())
         elif path == "/api/settings":
             s = dict(e.settings)
-            for k in list(EDITABLE) + ["watch_only", "earnings_blackout", "keep_awake", "start_with_windows", "tour_done", "strategy", "auto_earnings", "lock_gains",
+            for k in list(EDITABLE) + ["watch_only", "earnings_blackout", "keep_awake", "start_with_windows", "tour_done", "strategy", "auto_earnings", "lock_gains", "ai_mode",
                                        "real_cap", "real_daily_loss", "real_risk_pct", "ask_before_buy"]:
                 if k in body:
                     s[k] = body[k]
@@ -2007,6 +2155,38 @@ class Handler(BaseHTTPRequestHandler):
             PENDING.clear()
         elif path == "/api/realmoney":
             return set_real_money(e, body)
+        elif path == "/api/phone/setup":
+            if not e.settings.get("phone_topic"):
+                e.settings["phone_topic"] = NOTIFY.new_topic()
+            if "on" in body:
+                e.settings["phone_on"] = bool(body["on"])
+            if isinstance(body.get("kinds"), list):
+                e.settings["phone_kinds"] = [k for k in body["kinds"] if k in NOTIFY.PRIORITY]
+            if body.get("new_topic"):
+                e.settings["phone_topic"] = NOTIFY.new_topic()
+            save_settings(e.settings)
+        elif path == "/api/phone/test":
+            if not e.settings.get("phone_topic"):
+                raise ValueError("Set up phone notifications first.")
+            e.notify("Test from Auto Stock Bot", "If you can read this on your phone, notifications work.", kind="daily", force=True)
+        elif path == "/api/ai/key":
+            k = str(body.get("key", "")).strip()
+            if not k.startswith("sk-ant-"):
+                raise ValueError("That doesn't look like an Anthropic API key (they start with sk-ant-).")
+            try:
+                AI.check_key(k)
+            except Exception as ex:
+                raise ValueError(f"Anthropic didn't accept that key ({str(ex).split(': ', 1)[-1]}).") from None
+            write_env({"ANTHROPIC_API_KEY": k})
+            e.ai_error = None
+            if e.settings.get("ai_mode", "off") == "off":
+                e.settings["ai_mode"] = "advise"
+                save_settings(e.settings)
+            e.add("settings", "AI reviewer connected", "It will give its opinion on each buy (advice only). You can let it stop buys in Settings.")
+        elif path == "/api/ai/forget":
+            write_env({}, ("ANTHROPIC_API_KEY",))
+            e.settings["ai_mode"] = "off"
+            save_settings(e.settings)
         elif path == "/api/approve":
             return e.answer_approval(str(body.get("symbol", "")).upper(), bool(body.get("ok")))
         else:

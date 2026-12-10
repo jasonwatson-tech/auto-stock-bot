@@ -94,6 +94,16 @@
   .feed li:last-child{border-bottom:0}
   .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px}
   .k-buy .ic{background:var(--green-soft);color:var(--green)}
+  .k-ai .ic{background:#ece9ff;color:#5b4fd6}
+  .ai-list{list-style:none;margin:8px 0 0;padding:0}
+  .ai-list li{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .ai-list li:last-child{border-bottom:0}
+  .ai-v{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;height:fit-content;white-space:nowrap}
+  .ai-v.allow{background:var(--green-soft);color:var(--green)} .ai-v.block{background:var(--red-soft);color:var(--red)}
+  .ai-list small{color:var(--muted)}
+  .kindrow{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+  .kindrow label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+  .topicbox{font-family:ui-monospace,Consolas,monospace;background:#f1efea;border-radius:8px;padding:6px 10px;user-select:all;word-break:break-all}
   .k-idle .ic,.k-settings .ic{background:#f1efea;color:var(--muted)}
   .k-warn .ic,.k-cancel .ic{background:var(--amber-soft);color:var(--amber)}
   .k-error .ic,.k-stop .ic{background:var(--red-soft);color:var(--red)}
@@ -374,6 +384,8 @@
         <button id="hmTour"><b>🧭 Quick tour</b><small>A 1-minute introduction</small></button>
         <a href="/help" target="_blank" rel="noopener"><b>📖 Help guide</b><small>Everything explained, with search</small></a>
         <button id="hmLearn"><b>📘 Lessons</b><small>Short lessons about stocks</small></button>
+        <a href="https://github.com/jasonwatson-tech/auto-stock-bot" target="_blank" rel="noopener"><b>🎬 Project page and video</b><small>New versions and an 80-second how-to video</small></a>
+        <a href="https://github.com/jasonwatson-tech/auto-stock-bot/issues/new" target="_blank" rel="noopener"><b>💬 Report a problem or suggest an idea</b><small>Opens GitHub (free account needed)</small></a>
         <div class="hmhint">Tip: click any <span class="ib" style="pointer-events:none">ⓘ</span> on the page to learn what it does.</div>
       </div></div>
     <button class="iconbtn" id="restartBtn" title="Close and reopen Auto Stock Bot (for example after an update)">↻ Restart</button>
@@ -471,6 +483,11 @@
       <h2 data-tip="activity">What the bot is doing</h2>
       <ul class="feed" id="feed"></ul>
     </section>
+    <section class="card" id="aiCard" hidden>
+      <h2 data-tip="ai">AI reviewer</h2>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:14px" id="aiNote"></p>
+      <ul class="ai-list" id="aiList"></ul>
+    </section>
     </div>
   </div>
 
@@ -567,6 +584,44 @@
     <button class="switchwrap" id="tEarn" role="switch" aria-checked="true"><span class="switch"></span></button></div>
   <div class="toggle-row"><div><b>Lock in gains</b><small>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid, so a winner can't turn into a loser. The stop only ever moves up.</small></div>
     <button class="switchwrap" id="tLock" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <h3 class="section-title" data-tip="s_phone">Phone notifications</h3>
+  <div class="toggle-row"><div><b>Send alerts to my phone</b><small id="phoneNote">Get a notification when the bot buys or sells, needs your OK, or has a problem, plus a short end-of-day summary. Uses the free ntfy app.</small></div>
+    <button class="switchwrap" id="tPhone" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div id="phoneSetup" hidden>
+    <ol style="font-size:14px;padding-left:20px;margin:8px 0">
+      <li>Install the free <b>ntfy</b> app: <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> · <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a>.</li>
+      <li>In the app, tap <b>+</b> (Subscribe to topic) and type this name exactly. It's private to you, like a password:<div class="topicbox" id="phoneTopic" style="margin-top:6px"></div></li>
+      <li>Press <b>Send a test</b> below.</li>
+    </ol>
+    <div class="kindrow" id="phoneKinds">
+      <label><input type="checkbox" value="trades"> Buys and sales</label>
+      <label><input type="checkbox" value="approvals"> "Approve this buy?"</label>
+      <label><input type="checkbox" value="problems"> Problems</label>
+      <label><input type="checkbox" value="daily"> End-of-day summary</label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px">
+      <button class="btn go" id="phoneTest" style="padding:8px 14px;font-size:14px">Send a test</button>
+      <button class="btn ghost" id="phoneNew" style="padding:8px 14px;font-size:14px">Make a new private name</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Messages travel through ntfy.sh's servers and say only the stock, what happened and the amounts. Anyone who knows your private name could read them, so don't share it.</p>
+    <p class="err-text" id="phoneErr" style="min-height:0"></p>
+  </div>
+
+  <h3 class="section-title" data-tip="s_ai">AI reviewer</h3>
+  <p style="margin:0 0 8px;color:var(--muted);font-size:14px">Before each buy, Claude (Anthropic's AI) reads the stock's latest news and earnings date and says whether anything makes the trade unwise. It can only <b>stop</b> a buy the rules chose. It never adds trades or changes sizes or stops.</p>
+  <div class="seg" id="aiMode" role="radiogroup" style="margin-bottom:10px">
+    <button data-m="off" role="radio">Off</button><button data-m="advise" role="radio">Advice only</button><button data-m="block" role="radio">Can stop buys</button>
+  </div>
+  <div id="aiKeyBox">
+    <ol style="font-size:14px;padding-left:20px;margin:8px 0">
+      <li>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> (sign up free) and add a little credit under <b>Billing</b>. Each review is one short request; you can set a monthly spending limit there.</li>
+      <li>Open <b>API Keys</b>, click <b>Create Key</b>, and paste it here. It's saved only on this computer.</li>
+    </ol>
+    <div style="display:flex;gap:8px"><input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off"><button class="btn go" id="aiSave" style="padding:8px 14px;font-size:14px;white-space:nowrap">Save key</button></div>
+  </div>
+  <p style="font-size:13px;color:var(--muted);margin:8px 0 0" id="aiKeyNote"></p>
+  <p class="err-text" id="aiErr" style="min-height:0"></p>
+
   <h3 class="section-title">Shortcut</h3>
   <div class="toggle-row" style="border-bottom:0"><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
     <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
@@ -741,6 +796,7 @@ function render(){
   const a = S.account, st = S.settings;
   drawConnect();
   renderReal();
+  renderPhoneAI();
   let alerts = "";
   if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to a broker.</div>`;
   if (S.error) alerts += `<div class="alert err">${esc(S.error)}</div>`;
@@ -803,7 +859,7 @@ function render(){
   renderWeather(S.weather, S.market_events);
   renderReport(S.report);
   $("sellAllBtn").hidden = !(S.positions && S.positions.length);
-  $("versionNote").textContent = `Auto Stock Bot ${S.version || ""}.` + (S.real_unlocked ? " Real-money trading is available in this copy." : " Practice money only.");
+  $("versionNote").innerHTML = `Auto Stock Bot ${esc(S.version || "")} · <a href="https://github.com/jasonwatson-tech/auto-stock-bot" target="_blank" rel="noopener">GitHub page</a>.` + (S.real_unlocked ? " Real-money trading is available in this copy." : " Practice money only.");
   renderMoney();
   $("resetBtn").disabled = !(S.broker && (S.broker.key === "alpaca" || S.broker.key === "demo") && !S.broker.real);
   renderFinished(S.finished || [], S.score);
@@ -924,7 +980,7 @@ function renderTrades(ts){
     }).join("") + `</table><p style="color:var(--muted);font-size:13px;margin:10px 0 0">Hover over a row to see why. The full list is in trade_log.csv. Sales are under Finished trades.</p>`;
 }
 
-const ICONS = {buy:"↗", idle:"·", warn:"!", cancel:"↺", error:"✕", stop:"■", start:"▶", settings:"⚙", "sell-win":"$", "sell-loss":"↘", summary:"≡", lock:"🔒"};
+const ICONS = {ai:"✦", buy:"↗", idle:"·", warn:"!", cancel:"↺", error:"✕", stop:"■", start:"▶", settings:"⚙", "sell-win":"$", "sell-loss":"↘", summary:"≡", lock:"🔒"};
 function renderFeed(items){
   $("feed").innerHTML = items.length ? items.map(i => `<li class="k-${i.kind}" data-k="${esc(i.time + "|" + i.title)}"><div class="ic">${ICONS[i.kind]||"·"}</div>
     <div><div class="t">${linkSym(i.title, i.symbol)}</div>${i.detail ? `<div class="d">${esc(i.detail)}</div>` : ""}<div class="when">${i.count > 1 ? `Same result ${i.count} checks in a row · last checked ${ago(i.time)}` : ago(i.time)}</div></div></li>`).join("")
@@ -1561,6 +1617,9 @@ const TIPS = {
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
+  ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
+  s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
+  s_phone:   {t:"Phone notifications", x:"Uses the free ntfy app. You subscribe to a private name the app made up for you; the bot sends short messages to it. No account or phone number needed.", h:"phone"},
   s_real:    {t:"Real money", x:"Only in a copy where real money is allowed. The bot can lose real money, so it has its own limits: a dollar cap on what it may use, a daily loss stop, smaller risk per trade, and (on by default) asking you before each buy. It only touches stocks it buys itself.", h:"real-money"},
   s_reset:   {t:"Start over", x:"Walks you through resetting your practice account on Alpaca's website and connecting the new keys.", h:"reset"},
 };
@@ -1741,6 +1800,45 @@ $("tAsk").onclick = () => {
 };
 $("saveMoney").onclick = () => post("/api/settings", {real_cap: +$("fCap").value, real_daily_loss: +$("fDayLoss").value, real_risk_pct: +$("fRealRisk").value})
   .then(() => alert("Saved.")).catch(e => alert(e.message));
+
+// ---------- phone notifications & AI reviewer ----------
+function renderPhoneAI(){
+  const ph = S.phone || {}, a = S.ai || {};
+  $("tPhone").setAttribute("aria-checked", !!ph.on);
+  $("phoneSetup").hidden = !ph.on;
+  $("phoneTopic").textContent = ph.topic || "";
+  $("phoneKinds").querySelectorAll("input").forEach(cb => { if (document.activeElement !== cb) cb.checked = (ph.kinds || []).includes(cb.value); });
+  $("phoneErr").textContent = ph.error ? "Last notification failed: " + ph.error : "";
+  $("aiMode").querySelectorAll("button").forEach(b => { const on = b.dataset.m === a.mode; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
+  $("aiKeyBox").hidden = !!a.has_key;
+  $("aiKeyNote").innerHTML = a.has_key ? `Key saved. Using ${esc(a.model)}. ${a.reviewed || 0} review${a.reviewed === 1 ? "" : "s"} so far. <a href="#" id="aiForget">Remove key</a>` : "";
+  if ($("aiForget")) $("aiForget").onclick = ev => { ev.preventDefault(); if (confirm("Remove the Anthropic key and turn the AI reviewer off?")) post("/api/ai/forget", {}).catch(x => alert(x.message)); };
+  $("aiErr").textContent = a.error ? "Last review failed: " + a.error : "";
+  // dashboard card
+  const show = a.mode && a.mode !== "off";
+  $("aiCard").hidden = !show;
+  if (!show) return;
+  const r = a.recent || [];
+  $("aiNote").textContent = !a.has_key ? "Add your Anthropic API key in Settings to turn it on."
+    : (a.mode === "block" ? "It can stop buys. " : "Advice only: the rules still decide. ")
+      + (r.length ? `${a.blocked} of ${a.reviewed} buys flagged so far.` : "No buys to review yet. It reviews each buy the rules pick.");
+  $("aiList").innerHTML = r.map(x => `<li><span class="ai-v ${x.verdict}">${x.verdict === "allow" ? "OK" : (a.mode === "block" && x.mode === "block" ? "Stopped" : "Would stop")}</span>
+    <div><b>${esc(x.symbol)}</b> <small>${new Date(x.time).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}${x.watch_only ? " · watch only" : ""}</small><br>${esc(x.verdict === "block" ? x.reason : (x.explain || x.reason))}</div></li>`).join("");
+}
+$("tPhone").onclick = () => post("/api/phone/setup", {on: !(S.phone && S.phone.on)}).catch(e => alert(e.message));
+$("phoneKinds").querySelectorAll("input").forEach(cb => cb.onchange = () =>
+  post("/api/phone/setup", {kinds: [...$("phoneKinds").querySelectorAll("input:checked")].map(x => x.value)}).catch(e => alert(e.message)));
+$("phoneTest").onclick = async () => { $("phoneErr").textContent = ""; $("phoneTest").disabled = true;
+  try { await post("/api/phone/test", {}); $("phoneErr").textContent = ""; alert("Sent. Check your phone."); } catch (e) { $("phoneErr").textContent = e.message; }
+  finally { $("phoneTest").disabled = false; } };
+$("phoneNew").onclick = () => { if (confirm("Make a new private name? You'll need to subscribe to the new one in the ntfy app.")) post("/api/phone/setup", {new_topic: true}).catch(e => alert(e.message)); };
+$("aiMode").querySelectorAll("button").forEach(b => b.onclick = () => {
+  if (b.dataset.m === "block" && !confirm("Let the AI reviewer stop buys?\n\nWhen it finds a reason not to buy (bad news, earnings soon), the bot skips that buy. It can never add a trade.")) return;
+  post("/api/settings", {ai_mode: b.dataset.m}).catch(e => alert(e.message));
+});
+$("aiSave").onclick = async () => { $("aiErr").textContent = ""; $("aiSave").disabled = true; $("aiSave").textContent = "Checking…";
+  try { await post("/api/ai/key", {key: $("aiKey").value}); $("aiKey").value = ""; } catch (e) { $("aiErr").textContent = e.message; }
+  finally { $("aiSave").disabled = false; $("aiSave").textContent = "Save key"; } };
 
 // ---------- connect a broker ----------
 const BN = () => (S && S.broker && S.broker.name) || "your broker";

@@ -31,9 +31,10 @@ In detail, these are the only services it talks to:
 
 | Service | What is sent | Why | How to turn it off |
 |---|---|---|---|
-| **Alpaca** (alpaca.markets) | Your API keys, account and order requests | It's the paper-trading service you ask the app to trade with | Don't enter keys, or uninstall the app |
+| **Your broker** (Alpaca, Tradier, Schwab, Webull or Interactive Brokers) | Your API keys or sign-in, account and order requests | It's the service you ask the app to trade with | Don't enter keys, or uninstall the app |
 | **Nasdaq** (nasdaq.com) | A request for the public earnings calendar; no personal information | To avoid buying right before a company's earnings report | Settings → turn off "Skip stocks with earnings coming up" |
-| **GitHub** (github.com) | A request for the latest release number, twice a day; no personal information | To tell you when a new version is out (it never installs anything itself) | Settings → turn off "Tell me when a new version is out" |
+| **ntfy.sh** (only if you turn on phone alerts) | Short alert messages (stock, what happened, amounts) to the private name shown in Settings | To send alerts to your phone | Settings → turn off "Send alerts to my phone" |
+| **Anthropic** (api.anthropic.com, only if you add your own key) | Your Anthropic key, the planned buy, the company name, earnings date and recent headlines; never your broker keys or account number | So the AI reviewer can check each buy | Settings → AI reviewer → Off, or Remove key |
 | **python.org** | A download request, during installation only | To download the official Python the app runs on | — |
 
 - **Where your keys are kept:** only on your computer, in a file named `.env` in the app folder.

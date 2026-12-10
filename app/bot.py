@@ -175,13 +175,16 @@ def managed_symbols(broker, open_orders) -> set[str]:
     return syms
 
 
-def run_once(broker, dry_run: bool = False, progress=None, approve=None, waiting_approval=None) -> dict:
+def run_once(broker, dry_run: bool = False, progress=None, approve=None, waiting_approval=None, reviewer=None) -> dict:
     """Returns a short summary dict (used by the tests). progress(step) is told which step is running.
     approve(plan) is called instead of placing a buy when C.ASK_BEFORE_BUY is on (real money);
-    waiting_approval is the set of tickers already waiting for the person's answer."""
+    waiting_approval is the set of tickers already waiting for the person's answer.
+    reviewer(plan) is the optional AI reviewer: it returns None (no opinion) or a dict with
+    "verdict" ("allow"/"block"), "reason" and "enforced" (True = a block stops the buy). It can
+    only stop a buy the rules already chose, never add one."""
     step = progress or (lambda _s: None)
     summary = {"placed": [], "orders": [], "cancelled": [], "skipped": {}, "setups": [], "halt": None, "dry_run": dry_run,
-               "queued": [], "real": real_money(broker)}
+               "queued": [], "real": real_money(broker), "ai_blocked": []}
     real = summary["real"]
     waiting_approval = set(waiting_approval or ())
 
@@ -367,6 +370,22 @@ def run_once(broker, dry_run: bool = False, progress=None, approve=None, waiting
                  f"ATR {st.atr:.2f} | stop {st.stop:.2f} ({dist:.2f} away, {dist / st.atr:.2f} x ATR) | "
                  f"target {st.target:.2f} | risk ${sz.dollars_at_risk:,.0f} ({sz.risk_pct:.2f}%) | "
                  f"value ${sz.position_value:,.0f} ({sz.position_pct:.1f}%) | {st.reason}")
+        if reviewer is not None:
+            try:
+                verdict = reviewer({"symbol": st.symbol, "shares": sz.shares, "entry": st.entry, "stop": st.stop,
+                                    "target": st.target, "risk": sz.dollars_at_risk, "value": sz.position_value,
+                                    "reason": st.reason, "market": why, "real": real, "dry_run": dry_run,
+                                    "closes": [round(b["close"], 2) for b in bars.get(st.symbol, [])[-20:]]})
+            except Exception as e:   # the AI is an extra check; if it fails, the normal rules decide
+                log.warning("AI reviewer failed for %s: %s", st.symbol, e)
+                verdict = None
+            if verdict and verdict.get("verdict") == "block":
+                if verdict.get("enforced"):
+                    log.info("AI reviewer blocked %s: %s", st.symbol, verdict.get("reason", ""))
+                    summary["ai_blocked"].append((st.symbol, verdict.get("reason", "")))
+                    summary["skipped"][st.symbol] = "AI reviewer: " + verdict.get("reason", "")
+                    continue
+                log.info("AI reviewer would have blocked %s (advice only): %s", st.symbol, verdict.get("reason", ""))
         if dry_run:
             if sec:
                 in_sector[sec] = in_sector.get(sec, 0) + 1

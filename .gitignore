@@ -26,3 +26,4 @@ __pycache__/
 *.zip
 *.exe
 python/
+ai_reviews.json

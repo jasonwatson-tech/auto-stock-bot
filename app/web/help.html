@@ -56,6 +56,8 @@
   <a class="sub" href="#alpaca-keys">Alpaca account &amp; keys</a>
   <a class="sub" href="#other-brokers">Other brokers</a>
   <a class="sub" href="#real-money">Real money</a>
+  <a class="sub" href="#ai-reviewer">AI reviewer</a>
+  <a class="sub" href="#phone">Phone notifications</a>
   <a class="sub" href="#first-steps">Your first 5 minutes</a>
   <a href="#screen">The main screen</a>
   <a class="sub" href="#top-bar">Top bar &amp; buttons</a>
@@ -140,6 +142,25 @@
     <li><b>It leaves your own stocks alone.</b> In a real account the bot only manages stocks it bought itself. It won't add safety stops to your other holdings, won't buy more of them, and <span class="ui">Sell everything</span> only sells the bot's stocks.</li>
   </ul>
   <div class="warn"><b>Real money can be lost.</b> Past results, backtests and practice results don't guarantee anything. Prices can jump past a safety stop, especially overnight. Many people use a separate account for the bot with only the money they're prepared to lose. This app isn't financial advice.</div>
+
+  <h3 id="ai-reviewer">AI reviewer</h3>
+  <p>The bot's rules pick a stock: a dip in an uptrend. Before it buys, the <b>AI reviewer</b> shows that plan to Claude, Anthropic's AI, together with the stock's latest news headlines, its next earnings date and its recent prices. Claude answers <b>OK</b> or <b>don't buy</b>, with one plain-English reason, and a two-sentence explanation of the trade for you.</p>
+  <ul>
+    <li><b>Advice only</b> (recommended to start): the bot's rules still decide. The <b>AI reviewer</b> card on the dashboard shows what it would have stopped, so after a few weeks you can see whether it helps.</li>
+    <li><b>Can stop buys:</b> when the AI finds a concrete reason (earnings in a few days, bad news, a takeover that caps the price), the bot skips that buy.</li>
+    <li>It can <b>never</b> add a trade, buy more, change a size, or move a stop. If it can't be reached, the bot's normal rules decide.</li>
+  </ul>
+  <p><b>Setting it up:</b> sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, add a little credit under Billing (you can set a monthly limit), create an API key, and paste it in <span class="ui">⚙ Settings → AI reviewer</span>. The key is saved only on this computer. Anthropic charges your account a small amount per review; the bot reviews only the stocks it's about to buy (at most a few a day).</p>
+  <div class="note">The AI can be wrong. It's an extra pair of eyes, not a guarantee, and nothing here is financial advice.</div>
+
+  <h3 id="phone">Phone notifications</h3>
+  <p>Get a notification on your phone when the bot buys or sells, when a real-money buy needs your OK, when something goes wrong (for example the bot missed a check or can't reach your broker), and a short summary after the market closes.</p>
+  <ol>
+    <li>In <span class="ui">⚙ Settings → Phone notifications</span>, turn on <b>Send alerts to my phone</b>. The app makes up a private name, for example <code>autostockbot-k3j9x2p8q1m4w7z5</code>.</li>
+    <li>Install the free <b>ntfy</b> app (Android or iPhone), tap <b>+</b>, and subscribe to that exact name.</li>
+    <li>Press <b>Send a test</b>.</li>
+  </ol>
+  <p>Messages travel through the ntfy.sh service and contain only the stock, what happened and the amounts. The private name works like a password: anyone who knows it could read the messages, so don't share it. If you think someone has it, press <b>Make a new private name</b>.</p>
 
   <h3 id="first-steps">Your first 5 minutes</h3>
   <ol>

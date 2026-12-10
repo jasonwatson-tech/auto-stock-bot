@@ -13,7 +13,9 @@ The bot itself only ever talks to a broker through the methods of BaseBroker
 from __future__ import annotations
 
 import json
+import os
 import ssl
+import subprocess
 import threading
 import time
 import urllib.error
@@ -84,8 +86,32 @@ def as_list(x):
 # ---------------------------------------------------------------------------
 # Web requests
 # ---------------------------------------------------------------------------
+_primed: set[str] = set()
+
+
+def prime_windows_certificates(url: str) -> bool:
+    """Python on Windows only trusts certificates already in Windows' store, and Windows adds some
+    only when it first visits a site itself. This asks Windows (PowerShell, hidden) to visit the
+    site once, which installs the missing certificate. Done at most once per site."""
+    host = urllib.parse.urlparse(url).hostname or ""
+    if os.name != "nt" or not host or host in _primed:
+        return False
+    _primed.add(host)
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        f"try {{ Invoke-WebRequest -UseBasicParsing -Method Head -TimeoutSec 20 'https://{host}/' | Out-Null }} catch {{}}"],
+                       timeout=40, capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return True
+    except Exception:
+        return False
+
+
+def _cert_problem(e) -> bool:
+    return "CERTIFICATE_VERIFY_FAILED" in str(getattr(e, "reason", e))
+
+
 def http(method: str, url: str, *, headers=None, params=None, body=None, form=None, broker="Broker",
-         timeout=30, ssl_context=None, want_headers=False):
+         timeout=30, ssl_context=None, want_headers=False, _retry=True):
     """One web request. body= sends JSON, form= sends a web form. Returns the decoded JSON
     (or None), plus the response headers when want_headers=True."""
     if params:
@@ -121,6 +147,9 @@ def http(method: str, url: str, *, headers=None, params=None, body=None, form=No
             pass
         raise BrokerError(e.code, str(text)[:400], broker) from None
     except (urllib.error.URLError, TimeoutError, ConnectionError, ssl.SSLError) as e:
+        if _retry and ssl_context is None and _cert_problem(e) and prime_windows_certificates(url):
+            return http(method, url.split("?")[0] if params else url, headers=headers, params=params, body=body, form=form,
+                        broker=broker, timeout=timeout, want_headers=want_headers, _retry=False)
         raise BrokerError(0, f"couldn't reach {broker} ({getattr(e, 'reason', e)})", broker) from None
     out = json.loads(raw) if raw.strip() else None
     return (out, rh) if want_headers else out

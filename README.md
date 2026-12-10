@@ -135,6 +135,9 @@ Click a stock for what the company does, a 3-month chart with your buy, stop and
 - A plain-English activity feed and finished-trade history, with notes and Excel export.
 - Market weather, holiday and half-day warnings, and a health light that tells you if anything needs attention.
 - Pop-up alerts, starting with Windows, keeping the PC awake, and one-click Restart.
+- **Phone alerts (optional):** buys, sales, "approve this buy?" requests, problems and an end-of-day summary on your phone through the free ntfy app.
+- **AI reviewer (optional):** before each buy, Claude reads the stock's latest news and earnings date and can advise or stop the buy. It can never add a trade or change sizes and stops. You'll need your own Anthropic API key.
+- **Self-check:** if the bot ever misses a scheduled check, it notices within a few minutes and restarts its timer.
 - Short lessons and a full, searchable Help guide.
 
 <p align="center"><img src="docs/screenshots/help-guide.png" alt="The built-in Help guide" width="760"></p>
@@ -180,7 +183,7 @@ Yes. After extracting the zip, open the <code>app</code> folder and double-click
 - **Code:** Python 3.10+, standard library only. There are no packages to install, so it runs on PCs where Windows Smart App Control blocks unsigned add-ons. The dashboard is plain HTML and JavaScript in `app/web/`.
 - **Run from source:** copy `app/.env.example` to `app/.env`, add paper keys, then run `python app/app.py`. Use `python app/app.py --demo` to run without keys.
 - **Tests:** `pip install pytest`, then `python -m pytest app`.
-- **Releases:** set `APP_VERSION` in `app/app.py` and `VERSION` in `app/install_helper.py`, then publish a GitHub Release tagged `vX.Y.Z`. The [Build release files](.github/workflows/release.yml) workflow builds the zip and the one-file `Setup.exe` from the code, has the `.exe` signed through SignPath (when enabled), and attaches both to the release. Installed copies check the latest release tag to offer updates.
+- **Releases:** set `APP_VERSION` in `app/app.py` and `VERSION` in `app/install_helper.py`, then publish a GitHub Release tagged `vX.Y.Z`. The [Build release files](.github/workflows/release.yml) workflow builds the zip and the one-file `Setup.exe` from the code, has the `.exe` signed through SignPath (when enabled), and attaches both to the release.
 
 | Path | What it does |
 |---|---|
@@ -197,7 +200,7 @@ Windows installers are signed through the SignPath Foundation open-source progra
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It talks only to Alpaca (to trade), Nasdaq (public earnings calendar) and GitHub (new-version check); the last two can be turned off in Settings. [Details](CODE_SIGNING.md#privacy-policy).
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It talks only to your broker (to trade), Nasdaq (public earnings calendar), and two services you can choose to turn on: ntfy.sh (phone alerts) and Anthropic (the AI reviewer, which sends the stock's name, the planned buy and recent headlines; never your keys or account number). [Details](CODE_SIGNING.md#privacy-policy).
 
 ## License
 
