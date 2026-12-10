@@ -129,6 +129,32 @@ Click a stock for what the company does, a 3-month chart with your buy, stop and
 </tr>
 </table>
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Ask Claude why
+With your own Anthropic key, ask about any trade, stock or rule in plain words, or press ✦ Explain next to a trade. Claude answers from your bot's own records and can't change anything. <sub>(Example answer on demo data.)</sub>
+
+</td>
+<td width="50%" valign="top">
+
+### Every trade, explained
+Finished trades show the result, why each one sold and how long it was held. Trades that end within 0.25% of the price paid count as break-even, not losses.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/ask-claude.png" alt="Ask Claude explaining why a trade hit its safety stop (example answer, demo data)"></td>
+<td><img src="docs/screenshots/finished-trades.png" alt="Finished trades with Explain buttons"></td>
+</tr>
+</table>
+
+### Big chart
+A full-page candle chart in its own tab: 1-day, 1-hour or 5-minute candles, the bot's buys and sales, your safety stop and profit target, and the 50- and 200-day averages. It updates every minute while the market is open.
+
+<p align="center"><img src="docs/screenshots/big-chart.png" alt="Big candle chart with the bot's buy, safety stop, target and moving averages" width="900"></p>
+
 **Also included:**
 - Three trading styles: Careful dip buyer, Trend rider and Steady funds.
 - A report card that compares real results with a 3-year test of your style.

@@ -52,7 +52,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.11.0"
+APP_VERSION = "1.11.1"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -1774,8 +1774,11 @@ class DemoBroker:
         last = {"MSFT": 494.10, "XLV": 183.70, "COST": 912.40, "WMT": 125.93, "AAPL": 330, "KO": 74, "SPY": 733.5}.get(symbol, 100.0)
         n, step = {"1D": 420, "1H": 210, "5M": 234}[tf], {"1D": timedelta(days=1), "1H": timedelta(hours=1), "5M": timedelta(minutes=5)}[tf]
         vol = {"1D": 0.012, "1H": 0.004, "5M": 0.0015}[tf]
-        c, rows, t = 1.0, [], datetime.now(timezone.utc) - step * n
+        c, rows, t = 1.0, [], datetime.now(timezone.utc) - step * (n - 1)
         for _ in range(n):
+            if tf == "1D" and t.weekday() >= 5:   # no trading on weekends
+                t += step
+                continue
             o = c * (1 + rng.gauss(0, vol / 4))
             c = o * (1 + rng.gauss(0.0004 if tf == "1D" else 0.0, vol))
             h, l = max(o, c) * (1 + abs(rng.gauss(0, vol / 2))), min(o, c) * (1 - abs(rng.gauss(0, vol / 2)))
