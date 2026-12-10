@@ -54,6 +54,8 @@
   <a href="#start">Getting started</a>
   <a class="sub" href="#practice-money">Practice money</a>
   <a class="sub" href="#alpaca-keys">Alpaca account &amp; keys</a>
+  <a class="sub" href="#other-brokers">Other brokers</a>
+  <a class="sub" href="#real-money">Real money</a>
   <a class="sub" href="#first-steps">Your first 5 minutes</a>
   <a href="#screen">The main screen</a>
   <a class="sub" href="#top-bar">Top bar &amp; buttons</a>
@@ -116,6 +118,28 @@
     <li>Paste them in the installer window (right-click to paste, then Enter), or in the app under <b>Or paste your API keys instead</b>.</li>
   </ol>
   <div class="warn"><b>Keep them private.</b> Your connection and keys work like a password for your practice account. The app saves them only on this computer and sends them only to Alpaca. Keys starting with <b>AK</b> are for real money and are refused.</div>
+
+  <h3 id="other-brokers">Using a different broker</h3>
+  <p>Besides Alpaca, the bot can connect to <b>Charles Schwab</b>, <b>Webull</b>, <b>Tradier</b> and <b>Interactive Brokers</b>. Open <span class="ui">⚙ Settings</span> → <b>Broker</b> → <span class="ui">Switch…</span> (or the Connect screen when you first open the app), pick your broker, and follow the steps shown.</p>
+  <ul>
+    <li><b>Charles Schwab:</b> Schwab makes each person create their own free app at <a href="https://developer.schwab.com" target="_blank" rel="noopener">developer.schwab.com</a> (Trader API – Individual, callback URL <code>https://127.0.0.1:8182</code>). Approval can take a few days. Schwab has no practice accounts here, and asks you to <b>sign in again every 7 days</b>; the app warns you a day ahead.</li>
+    <li><b>Webull:</b> apply for the Trading API on Webull's website and create an App Key and Secret. For real money you approve each new sign-in in the Webull phone app (Menu → Messages → OpenAPI Notifications).</li>
+    <li><b>Tradier:</b> you need a Tradier brokerage account, even for practice (free to open; Tradier approves it). Then copy one access token from <b>API Access</b>: the "Sandbox Account Access (Paper Trading)" token for practice, or the production one for real money.</li>
+    <li><b>Interactive Brokers (advanced):</b> IBKR requires its Client Portal Gateway, a Java program, running on your computer. Windows Smart App Control may block it. IBKR signs the gateway out about once a day.</li>
+  </ul>
+  <p><b>Fidelity, Robinhood, Vanguard:</b> these don't let apps like this place stock trades. Open a free Alpaca account just for the bot.</p>
+  <div class="note"><b>"Beta"</b> means the connection was built from the broker's official instructions but hasn't yet been confirmed by someone using that broker. Try it on a practice account first where one exists, and tell us if anything looks wrong.</div>
+
+  <h3 id="real-money">Real money</h3>
+  <p>Real-money trading only exists in copies of the app where it's been switched on; the public download is practice money only. Where it's available, the bot adds extra protection on top of its normal limits:</p>
+  <ul>
+    <li><b>You type REAL MONEY</b> to connect a real-money account and to turn real money on. It starts in <b>Watch only</b>.</li>
+    <li><b>Most the bot may use:</b> a dollar cap on everything it has invested at once (default $1,000), whatever the account holds.</li>
+    <li><b>Stop for the day</b> after losing a set number of dollars (default $50), and a smaller <b>risk per trade</b> (default 0.5%).</li>
+    <li><b>Ask me before each buy</b> (on by default): the bot finds a trade and shows an <b>Approve buy</b> card. If you don't answer within 15 minutes, nothing is bought.</li>
+    <li><b>It leaves your own stocks alone.</b> In a real account the bot only manages stocks it bought itself. It won't add safety stops to your other holdings, won't buy more of them, and <span class="ui">Sell everything</span> only sells the bot's stocks.</li>
+  </ul>
+  <div class="warn"><b>Real money can be lost.</b> Past results, backtests and practice results don't guarantee anything. Prices can jump past a safety stop, especially overnight. Many people use a separate account for the bot with only the money they're prepared to lose. This app isn't financial advice.</div>
 
   <h3 id="first-steps">Your first 5 minutes</h3>
   <ol>
@@ -305,7 +329,7 @@
   </dl>
 
   <h3 id="updates">New versions</h3>
-  <p>Twice a day the app checks its GitHub page (<a href="https://github.com/jasonwatson-tech/auto-stock-bot/releases" target="_blank" rel="noopener">github.com/jasonwatson-tech/auto-stock-bot</a>) for a newer version. If there is one, a green note appears at the top of the dashboard with a <span class="ui">Download</span> button. Run the new installer the same way as the first time. Your keys, settings and trade history are kept. The app never downloads or installs anything by itself. You can turn the note off in Settings.</p>
+  <p>New versions are posted on the app's <a href="https://github.com/jasonwatson-tech/auto-stock-bot/releases" target="_blank" rel="noopener">GitHub releases page</a>. To update, download the newest installer and run it the same way as the first time. Your connection, settings and trade history are kept. The app never downloads or installs anything by itself.</p>
 
   <h3 id="reset">Start over (reset the practice account)</h3>
   <p>Alpaca only allows this on its own website, so the app walks you through it. The bot stops. On Alpaca, you click your paper account number in the upper-left corner, choose <b>Open New Paper Account</b> (pick a starting amount), and generate new keys. Then you paste them in. The app checks they belong to the new account and saves your old order list as a file. Your old account isn't deleted. Alpaca keeps it as an inactive account.</p>

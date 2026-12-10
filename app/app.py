@@ -37,7 +37,8 @@ import strategy as S
 import features as F
 import backtest as BT
 from companies import DESCRIPTIONS, sector
-from broker import AlpacaBroker, AlpacaError, LiveKeyError, load_env
+from broker import AlpacaBroker, AlpacaError, BROKERS, LiveKeyError, configured_broker, load_env, make_broker, real_money_unlocked
+from brokers_common import BrokerError, SetupError
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / "web"
@@ -48,8 +49,7 @@ EXPECT_FILE = HERE / "expectations.json"
 DEFAULT_WATCHLIST = list(C.WATCHLIST)
 ENV_FILE = HERE / ".env"
 HOST, PORT = "127.0.0.1", 8765
-APP_VERSION = "1.8.0"
-UPDATE_REPO = "jasonwatson-tech/auto-stock-bot"   # GitHub project where new versions are published
+APP_VERSION = "1.9.0"
 APP_NAME = "Auto Stock Bot"  # change the name here
 BOOT_ID = secrets.token_hex(4)  # changes each time the app starts
 TOKEN = secrets.token_hex(16)  # the page must send this back, so other websites can't press the buttons
@@ -66,6 +66,9 @@ EDITABLE = {
     "max_per_sector": ("MAX_PER_SECTOR", 1, 5, int),
 }
 CHECK_CHOICES = (15, 30, 60)
+# Real-money limits: (setting, lowest, highest, default)
+REAL_LIMITS = (("real_cap", 50, 1_000_000, 1000), ("real_daily_loss", 10, 100_000, 50), ("real_risk_pct", 0.1, 1.0, 0.5))
+APPROVAL_MINUTES = 15   # a buy waiting for your OK expires after this long
 
 
 # ---------------------------------------------------------------------------
@@ -74,7 +77,8 @@ CHECK_CHOICES = (15, 30, 60)
 def load_settings() -> dict:
     s = {"watch_only": True, "was_running": False, "earnings_blackout": [],
          "keep_awake": True, "start_with_windows": False, "tour_done": False, "check_every_min": 30, "strategy": "dip",
-         "auto_earnings": True, "lock_gains": False, "watchlist_add": [], "watchlist_remove": [], "check_updates": True}
+         "auto_earnings": True, "lock_gains": False, "watchlist_add": [], "watchlist_remove": [],
+         "real_money_on": False, "real_cap": 1000, "real_daily_loss": 50, "real_risk_pct": 0.5, "ask_before_buy": True}
     try:
         s.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except (FileNotFoundError, ValueError):
@@ -106,8 +110,20 @@ def apply_settings(s: dict) -> dict:
     s["watchlist_add"] = [t for t in clean(s.get("watchlist_add")) if t not in DEFAULT_WATCHLIST][:40]
     s["watchlist_remove"] = [t for t in clean(s.get("watchlist_remove")) if t in DEFAULT_WATCHLIST]
     C.WATCHLIST = [t for t in DEFAULT_WATCHLIST if t not in s["watchlist_remove"]] + s["watchlist_add"]
-    for k in ("watch_only", "keep_awake", "start_with_windows", "tour_done", "was_running", "auto_earnings", "lock_gains", "check_updates"):
-        s[k] = bool(s.get(k, k in ("watch_only", "keep_awake", "auto_earnings")))
+    for k in ("watch_only", "keep_awake", "start_with_windows", "tour_done", "was_running", "auto_earnings", "lock_gains",
+              "real_money_on", "ask_before_buy"):
+        s[k] = bool(s.get(k, k in ("watch_only", "keep_awake", "auto_earnings", "ask_before_buy")))
+    for k, lo, hi, default in REAL_LIMITS:
+        try:
+            s[k] = float(min(max(float(s.get(k, default)), lo), hi))
+        except (TypeError, ValueError):
+            s[k] = float(default)
+    if not real_money_unlocked():
+        s["real_money_on"] = False
+    C.REAL_MONEY_CAP = s["real_cap"]
+    C.REAL_DAILY_LOSS_DOLLARS = s["real_daily_loss"]
+    C.REAL_RISK_PCT = s["real_risk_pct"]
+    C.ASK_BEFORE_BUY = s["ask_before_buy"]
     return s
 
 
@@ -142,7 +158,6 @@ class Engine:
         self._lock_tried = set()         # stop orders we already tried to move
         self._last_tick = time.time()
         self.sleep_gaps = deque(maxlen=5)  # times the computer was asleep
-        self.update, self._update_at = None, 0.0
         try:
             self.notices = json.loads(NOTICES_FILE.read_text(encoding="utf-8"))
         except Exception:
@@ -151,6 +166,8 @@ class Engine:
         self._saw_open = None            # last day the market was seen open
         self._summary_sent = None
         self.events_cal = []             # upcoming holidays / half days
+        self.approvals = {}              # real money: buys waiting for your OK, by ticker
+        self._managed = (0.0, set())     # real money: (when, the bot's own stocks)
         self.weather = None
         self.expectation = None          # what the backtest predicts for the active style
         try:
@@ -169,9 +186,19 @@ class Engine:
         threading.Thread(target=self._monitor, daemon=True).start()
 
     # ---- controls ------------------------------------------------------
+    @property
+    def bname(self) -> str:
+        return getattr(self.broker, "name", "Alpaca") if self.broker else "your broker"
+
+    @property
+    def is_real(self) -> bool:
+        return bool(getattr(self.broker, "is_real", False))
+
     def start(self):
         if not self.broker:
-            raise RuntimeError("Connect your Alpaca paper account first.")
+            raise RuntimeError("Connect your broker account first.")
+        if self.is_real and not self.settings.get("real_money_on"):
+            raise RuntimeError("This is a real-money account. Turn on real money in Settings (type REAL MONEY) before starting.")
         if not isinstance(self.broker, DemoBroker) and not bot.claim_trading_lock():
             raise RuntimeError(bot.ANOTHER_BOT.replace("this one won't start", "Auto Stock Bot can't start trading"))
         if bot.STOP_FILE.exists():
@@ -184,7 +211,13 @@ class Engine:
             self.thread.start()
         if self.settings.get("keep_awake"):
             self.keep_awake.on()
-        mode = "Watch only: it will show what it would buy, without buying" if self.settings["watch_only"] else "Practice trading: it will place paper orders"
+        if self.settings["watch_only"]:
+            mode = "Watch only: it will show what it would buy, without buying"
+        elif self.is_real:
+            mode = (f"REAL MONEY at {self.bname}: up to ${C.REAL_MONEY_CAP:,.0f}"
+                    + (", and it asks you before each buy" if C.ASK_BEFORE_BUY else ", buying on its own"))
+        else:
+            mode = "Practice trading: it will place paper orders"
         self.add("start", "Bot started", mode + f". It checks the market every {C.RUN_EVERY_MIN} minutes while it's open.")
 
     def stop(self):
@@ -194,7 +227,7 @@ class Engine:
         self.next_check = None
         self.wake.set()
         self.keep_awake.off()
-        self.add("stop", "Bot stopped", "No new orders will be placed. Stops and targets already at Alpaca stay in place, so open positions stay protected.")
+        self.add("stop", "Bot stopped", f"No new orders will be placed. Stops and targets already at {self.bname} stay in place, so open positions stay protected.")
 
     def check_now(self):
         if self.checking:
@@ -236,7 +269,11 @@ class Engine:
             return
         self.checking = True
         try:
-            summary = bot.run_once(self.broker, dry_run=self.settings["watch_only"], progress=self._set_step)
+            self._expire_approvals()
+            dry = self.settings["watch_only"] or (self.is_real and not self.settings.get("real_money_on"))   # real money off: look only
+            summary = bot.run_once(self.broker, dry_run=dry, progress=self._set_step,
+                                   approve=self._ask_approval if self.is_real else None,
+                                   waiting_approval=set(self.approvals))
             self.last_check = datetime.now(timezone.utc)
             self.last_scan = scan_results(summary, self.last_check)
             for kind, title, detail, sym in describe(summary):
@@ -253,6 +290,58 @@ class Engine:
             self.check_step = None
             self.check_lock.release()
             self.invalidate()
+
+    # ---- real money: buys waiting for your OK -----------------------------
+    def _ask_approval(self, plan):
+        plan = dict(plan, asked=datetime.now(timezone.utc).isoformat(),
+                    expires=(datetime.now(timezone.utc) + timedelta(minutes=APPROVAL_MINUTES)).isoformat())
+        self.approvals[plan["symbol"]] = plan
+        title = f"Approve buying {plan['symbol']}?"
+        body = (f"{plan['shares']} shares at up to ${plan['entry']:,.2f} (${plan['value']:,.0f}). "
+                f"Most you could lose: about ${plan['risk']:,.0f}. Expires in {APPROVAL_MINUTES} min.")
+        self.add("approve", title, body + " Why: " + plan.get("reason", ""), plan["symbol"])
+        self.event("approve", title, body, plan["symbol"])
+
+    def _expire_approvals(self):
+        now = datetime.now(timezone.utc)
+        for sym, p in list(self.approvals.items()):
+            if datetime.fromisoformat(p["expires"]) <= now:
+                self.approvals.pop(sym, None)
+                self.add("idle", f"Didn't buy {sym}", f"Nobody approved it within {APPROVAL_MINUTES} minutes, so it was skipped.", sym)
+
+    def answer_approval(self, symbol: str, ok: bool) -> dict:
+        self._expire_approvals()
+        plan = self.approvals.pop(symbol, None)
+        if not plan:
+            raise ValueError(f"There's no buy of {symbol} waiting any more (it may have expired).")
+        if not ok:
+            self.add("cancel", f"You skipped buying {symbol}", "Nothing was bought.", symbol)
+            return {"ok": True, "placed": False}
+        if not self.broker or not self.is_real or not self.settings.get("real_money_on"):
+            raise ValueError("Real money isn't on any more, so nothing was bought.")
+        clock = self.broker.clock()
+        if not clock["is_open"] or not bot.in_entry_window(clock["now"]):
+            raise ValueError("The buying window has closed for today, so nothing was bought.")
+        if self.settings.get("watch_only"):
+            raise ValueError("The bot is in Watch only mode, so nothing was bought.")
+        order = self.broker.submit_bracket(symbol, plan["shares"], plan["entry"], plan["stop"], plan["target"], plan["coid"])
+        row = dict(plan["row"], order_id=order.id, reason=plan["row"].get("reason", "") + "; approved by you")
+        bot.write_trade_log(row)
+        title = f"Bought {plan['shares']} {symbol} (you approved)"
+        detail = (f"Limit order at ${plan['entry']:,.2f} with a safety stop at ${plan['stop']:,.2f} and a profit target at "
+                  f"${plan['target']:,.2f}. Most it can lose: about ${plan['risk']:,.0f}.")
+        self.add("buy", title, detail, symbol)
+        self.event("buy", title, detail, symbol)
+        self.invalidate()
+        return {"ok": True, "placed": True, "order_id": order.id}
+
+    def managed(self, orders=None) -> set:
+        """Real money: the stocks the bot bought itself (it leaves everything else alone)."""
+        when, syms = self._managed
+        if time.time() - when > 120 or orders is not None and not syms:
+            syms = bot.managed_symbols(self.broker, orders if orders is not None else self.broker.orders("open"))
+            self._managed = (time.time(), syms)
+        return syms
 
     def add(self, kind, title, detail="", symbol=None):
         now = datetime.now(timezone.utc).isoformat()
@@ -283,9 +372,6 @@ class Engine:
                     self.refresh_calendar()
                 self.refresh_weather()
                 self.refresh_expectation()
-            if now - self._update_at > 12 * 3600:
-                self._update_at = now
-                self.check_update()
                 try:
                     self._watch_once()
                 except Exception as e:
@@ -328,6 +414,8 @@ class Engine:
         orders = self.broker.orders("open")
         for p in live["positions"]:
             sym = p["symbol"]
+            if p.get("yours"):
+                continue    # real money: not one of the bot's stocks
             stops = [o for o in orders if o.symbol == sym and o.side == "sell" and o.stop_price]
             if p["qty"] <= 0 or not stops:
                 continue
@@ -343,7 +431,7 @@ class Engine:
             try:
                 self.broker.replace_stop(st.id, new_stop)
             except Exception as ex:
-                self.add("warn", f"Couldn't move {sym}'s safety stop up", f"Alpaca said: {ex}. The original stop is still in place.", sym)
+                self.add("warn", f"Couldn't move {sym}'s safety stop up", f"{self.bname} said: {ex}. The original stop is still in place.", sym)
                 continue
             if not isinstance(self.broker, DemoBroker):
                 bot.write_trade_log({"time_central": datetime.now(bot.TZ).strftime("%Y-%m-%d %H:%M"), "action": "MOVE stop up (lock in gains)",
@@ -479,7 +567,7 @@ class Engine:
             time.sleep(0.7)
         try:
             order = b.close_position(symbol)
-        except AlpacaError:
+        except BrokerError:
             time.sleep(1.5)
             order = b.close_position(symbol)
         if not isinstance(b, DemoBroker):
@@ -494,6 +582,9 @@ class Engine:
 
     def sell_all_preview(self) -> dict:
         ps = self.broker.positions()
+        if self.is_real:
+            mine = self.managed()
+            ps = [p for p in ps if p["symbol"] in mine]
         clock = self.broker.clock()
         return {"count": len(ps), "symbols": [p["symbol"] for p in ps],
                 "value": round(sum(p["market_value"] for p in ps), 2),
@@ -504,7 +595,23 @@ class Engine:
         plan = self.sell_all_preview()
         if self.running:
             self.stop()   # so it doesn't buy right back
-        self.broker.close_all()
+        self.approvals.clear()
+        if self.is_real:   # only the bot's own stocks and orders; the rest of the account is left alone
+            mine = set(plan["symbols"])
+            for o in self.broker.orders("open"):
+                if o.symbol in mine or bot.is_bot_order(o):
+                    try:
+                        self.broker.cancel(o.id)
+                    except BrokerError:
+                        pass
+            time.sleep(1.5)
+            for sym in plan["symbols"]:
+                try:
+                    self.broker.close_position(sym)
+                except BrokerError as ex:
+                    self.add("warn", f"Couldn't sell {sym}", f"{self.bname} said: {ex}", sym)
+        else:
+            self.broker.close_all()
         if not isinstance(self.broker, DemoBroker):
             bot.write_trade_log({"time_central": datetime.now(bot.TZ).strftime("%Y-%m-%d %H:%M"), "action": "SELL EVERYTHING (you)",
                                  "symbol": ", ".join(plan["symbols"]), "reason": "you pressed Sell everything in the dashboard"})
@@ -520,12 +627,26 @@ class Engine:
         def add(level, text, key=None):
             items.append({"level": level, "text": text, "key": key or text})
         if not self.broker:
-            add("warn", "Not connected to Alpaca yet.")
+            add("warn", "Not connected to a broker yet.")
         else:
+            label = "real-money" if self.is_real else "practice"
             if out.get("error"):
-                add("bad", "Can't reach Alpaca right now. Check the internet connection.", "alpaca")
+                add("bad", f"{out['error']}. Check the internet connection.", "alpaca")
             else:
-                add("ok", "Connected to your Alpaca practice account.")
+                add("ok", f"Connected to your {self.bname} {label} account.")
+            if self.is_real and not self.settings.get("real_money_on"):
+                add("warn", "This is a real-money account, but real money is turned off, so the bot won't trade. Turn it on in Settings.", "real_off")
+            days = getattr(self.broker, "login_days_left", None)
+            if days:
+                try:
+                    left = days()
+                    if left <= 1.5:
+                        add("bad" if left <= 0.2 else "warn",
+                            f"Your {self.bname} sign-in ends in {max(left * 24, 0):.0f} hours. Sign in again from the Connect screen.", "relogin")
+                except Exception:
+                    pass
+            if self.approvals:
+                add("warn", f"{len(self.approvals)} buy{'s' if len(self.approvals) != 1 else ''} waiting for your OK.", "approvals")
             if out.get("other_bot"):
                 add("bad", "Another bot is running on this computer, so this one can't trade.")
             unp = (out.get("risk") or {}).get("unprotected") or []
@@ -562,28 +683,6 @@ class Engine:
         level = "bad" if any(i["level"] == "bad" for i in items) else "warn" if any(i["level"] == "warn" for i in items) else "ok"
         order = {"bad": 0, "warn": 1, "info": 2, "ok": 3}
         return {"level": level, "items": sorted(items, key=lambda i: order[i["level"]]), "earlier": self._track_notices(items)}
-
-    def check_update(self):
-        """Looks at the project's GitHub page for a newer version (twice a day). Never installs anything."""
-        if isinstance(self.broker, DemoBroker) or not self.settings.get("check_updates", True):
-            self.update = None
-            return
-        try:
-            req = urllib.request.Request(f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest",
-                                         headers={"User-Agent": f"AutoStockBot/{APP_VERSION}", "Accept": "application/vnd.github+json"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                rel = json.loads(r.read())
-        except Exception as ex:  # offline, or nothing published yet
-            log.info("Update check: %s", ex)
-            return
-        newest = str(rel.get("tag_name") or "").lstrip("vV")
-        if version_tuple(newest) > version_tuple(APP_VERSION):
-            zips = [a["browser_download_url"] for a in rel.get("assets") or [] if str(a.get("name", "")).endswith(".zip")]
-            self.update = {"version": newest, "page": rel.get("html_url"), "download": zips[0] if zips else rel.get("html_url"),
-                           "notes": str(rel.get("body") or "")[:600]}
-            log.info("A newer version is available: %s", newest)
-        else:
-            self.update = None
 
     def _track_notices(self, items):
         """Remembers warnings for a day, so one that cleared up by itself can still be read."""
@@ -733,11 +832,11 @@ class Engine:
             a = self.broker.asset(sym)
             out["name"] = a["name"]
         except Exception:
-            out["blocks"].append(f"Alpaca doesn't recognize {sym}. Check the spelling.")
+            out["blocks"].append(f"{self.bname} doesn't recognize {sym}. Check the spelling.")
             out["ok"] = False
             return out
         if not a.get("tradable", True) or a.get("status", "active") != "active":
-            out["blocks"].append("Alpaca can't trade this ticker.")
+            out["blocks"].append(f"{self.bname} can't trade this ticker.")
         if a.get("exchange") == "OTC":
             out["blocks"].append("It's an over-the-counter stock: usually a tiny, thinly traded company. Too risky for the bot.")
         if a.get("class") not in (None, "", "us_equity"):
@@ -911,7 +1010,7 @@ class Engine:
         if not pos:
             raise ValueError(f"You don't own {symbol} any more.")
         if pos["qty"] <= 0:
-            raise ValueError(f"{symbol} is a short position. Please fix it in the Alpaca dashboard.")
+            raise ValueError(f"{symbol} is a short position. Please fix it on {self.bname}'s website.")
         sells = [o for o in b.orders("open") if o.symbol == symbol and o.side == "sell"]
         if any(o.stop_price for o in sells):
             raise ValueError(f"{symbol} already has a safety stop. Nothing to fix.")
@@ -956,7 +1055,7 @@ class Engine:
             "order_id": order.id, "reason": "position had no safety stop; added from the dashboard",
         })
         self.add("start", f"{symbol} is protected again",
-                 f"Safety stop ${plan['stop']:,.2f} and profit target ${plan['target']:,.2f} are now at Alpaca for all {plan['qty']} shares.")
+                 f"Safety stop ${plan['stop']:,.2f} and profit target ${plan['target']:,.2f} are now at {self.bname} for all {plan['qty']} shares.")
         self.invalidate()
         return plan
 
@@ -987,9 +1086,12 @@ class Engine:
                 stops[o.symbol] = max(stops.get(o.symbol, 0), o.stop_price)
             elif o.side == "sell" and o.limit_price:
                 targets[o.symbol] = min(targets.get(o.symbol, 1e12), o.limit_price)
-        risk, exposure, unprotected, _, _ = bot.portfolio_risk(positions, orders, acct["equity"])
+        mine = self.managed(orders) if self.is_real else None
+        counted = [p for p in positions if mine is None or p["symbol"] in mine]
+        risk, exposure, unprotected, _, _ = bot.portfolio_risk(counted, orders, acct["equity"])
         selling = {o.symbol for o in orders if o.side == "sell" and o.type == "market"}
         for p in positions:
+            p["yours"] = mine is not None and p["symbol"] not in mine   # real money: yours, not the bot's
             p["selling"] = p["symbol"] in selling
             p["stop"] = stops.get(p["symbol"])
             p["target"] = targets.get(p["symbol"])
@@ -1008,12 +1110,19 @@ class Engine:
             "risk": {"dollars": risk, "pct": risk / acct["equity"] * 100 if acct["equity"] else 0,
                      "cap_pct": C.MAX_TOTAL_RISK_PCT, "exposure_pct": exposure / acct["equity"] * 100 if acct["equity"] else 0,
                      "unprotected": unprotected},
+            "real": {"cap": C.REAL_MONEY_CAP, "used": round(exposure, 2), "daily_loss": C.REAL_DAILY_LOSS_DOLLARS,
+                     "ask": C.ASK_BEFORE_BUY, "on": bool(self.settings.get("real_money_on"))} if self.is_real else None,
         }
 
     def state(self):
         out = {
             "connected": self.broker is not None,
             "oauth_available": oauth_available(),
+            "broker": broker_info(self.broker),
+            "brokers": BROKERS,
+            "real_unlocked": real_money_unlocked(),
+            "approvals": sorted(self.approvals.values(), key=lambda p: p["asked"]),
+            "connecting": PENDING.get("public"),
             "other_bot": not isinstance(self.broker, DemoBroker) and not bot.has_trading_lock(),
             "demo": isinstance(self.broker, DemoBroker) if self.broker else False,
             "app_name": APP_NAME,
@@ -1058,7 +1167,7 @@ class Engine:
                 out["summary"] = F.daily_summary(out["account"], td["todays"], td["finished"], bot.TZ)
                 out["periods"] = self.period_summary(out, td)
             except Exception as e:
-                out["error"] = f"Could not reach Alpaca: {e}"
+                out["error"] = f"Could not reach {self.bname}: {e}"
         out["earnings"] = {s: {**i, "skip": s in C.EARNINGS_AUTO} for s, i in self.earnings["by_symbol"].items()}
         out["market_events"] = self.events_cal
         out["weather"] = self.weather
@@ -1076,7 +1185,6 @@ class Engine:
         out["health"] = self.health(out)
         out["version"] = APP_VERSION
         out["boot"] = BOOT_ID
-        out["update"] = self.update
         return out
 
 
@@ -1234,6 +1342,8 @@ def set_startup(enabled: bool):
 # Demo broker (made-up data, for trying the page without Alpaca)
 # ---------------------------------------------------------------------------
 class DemoBroker:
+    key, name, is_real, beta = "demo", "Demo", False, False
+
     def __init__(self, alarm=False):
         self.alarm = alarm
         from broker import Order
@@ -1403,39 +1513,244 @@ def oauth_available() -> bool:
     return bool(getattr(C, "ALPACA_OAUTH_CLIENT_ID", "") and getattr(C, "ALPACA_OAUTH_CLIENT_SECRET", ""))
 
 
-def oauth_start_url() -> str:
+def oauth_start_url(env: str = "paper") -> str:
     state = secrets.token_urlsafe(24)
     now = time.time()
-    for k in [k for k, t in _oauth_states.items() if now - t > 900]:
+    for k in [k for k, t in _oauth_states.items() if now - t[0] > 900]:
         _oauth_states.pop(k, None)
-    _oauth_states[state] = now
+    _oauth_states[state] = (now, env)
     return OAUTH_AUTHORIZE + "?" + urllib.parse.urlencode({
         "response_type": "code", "client_id": C.ALPACA_OAUTH_CLIENT_ID, "redirect_uri": OAUTH_REDIRECT,
-        "state": state, "scope": "account:write trading data", "env": "paper"})
+        "state": state, "scope": "account:write trading data", "env": "live" if env == "live" else "paper"})
 
 
-def save_credentials(e, token: str | None = None, key: str | None = None, secret: str | None = None):
-    """Saves either an OAuth token or a key pair to .env (only on this computer) and uses it right away."""
-    for k in ("ALPACA_OAUTH_TOKEN", "ALPACA_API_KEY", "ALPACA_SECRET_KEY"):
-        os.environ.pop(k, None)
-    if token:
-        os.environ["ALPACA_OAUTH_TOKEN"] = token
-        text = f"ALPACA_OAUTH_TOKEN={token}\n"
-    else:
-        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"] = key, secret
-        text = f"ALPACA_API_KEY={key}\nALPACA_SECRET_KEY={secret}\n"
-    b = AlpacaBroker()
-    acct = b.account()            # proves it works before anything is saved
-    if ENV_FILE.exists():         # keep the previous keys, just in case
+# ---------------------------------------------------------------------------
+# Connecting a broker. Details go in .env, only on this computer.
+# ---------------------------------------------------------------------------
+REAL_CONFIRM = "REAL MONEY"
+PENDING: dict = {}   # a sign-in that takes more than one step (Schwab, Webull, IBKR)
+
+
+def broker_info(b) -> dict | None:
+    if not b:
+        return None
+    if isinstance(b, DemoBroker):
+        return {"key": "demo", "name": "Demo", "real": False, "beta": False, "number": "DEMO"}
+    info = {"key": getattr(b, "key", "alpaca"), "name": getattr(b, "name", "Alpaca"), "real": bool(getattr(b, "is_real", False)),
+            "beta": bool(getattr(b, "beta", False))}
+    days = getattr(b, "login_days_left", None)
+    if days:
+        try:
+            info["login_days_left"] = days()
+        except Exception:
+            pass
+    return info
+
+
+def build_broker(key: str, real: bool):
+    """Creates a broker connection from what's in the environment right now."""
+    if key == "alpaca":
+        return AlpacaBroker(real=True) if real else AlpacaBroker()
+    return make_broker(key, real)
+
+
+def write_env(updates: dict, remove=()):
+    """Changes a few lines of .env and keeps the rest (other brokers' details stay for switching back)."""
+    keep = []
+    if ENV_FILE.exists():
         try:
             import shutil
-            shutil.copy2(ENV_FILE, ENV_FILE.with_name(".env.backup"))
+            shutil.copy2(ENV_FILE, ENV_FILE.with_name(".env.backup"))   # the previous details, just in case
         except OSError:
             pass
-    ENV_FILE.write_text(text, encoding="utf-8")
+        for line in ENV_FILE.read_text(encoding="utf-8-sig").splitlines():
+            k = line.split("=", 1)[0].strip()
+            if "=" in line and (k in updates or k in remove):
+                continue
+            if line.strip():
+                keep.append(line)
+    keep += [f"{k}={v}" for k, v in updates.items() if v not in (None, "")]
+    ENV_FILE.write_text("\n".join(keep) + "\n", encoding="utf-8")
+    for k in remove:
+        os.environ.pop(k, None)
+    for k, v in updates.items():
+        if v in (None, ""):
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+def check_real(mode: str, confirm: str | None):
+    if mode != "real":
+        return False
+    if not real_money_unlocked():
+        raise ValueError("Real-money trading isn't available in this copy of the app.")
+    if (confirm or "").strip().upper() != REAL_CONFIRM:
+        raise ValueError(f"To use real money, type {REAL_CONFIRM} in the box first.")
+    return True
+
+
+def activate(e, key: str, real: bool, updates: dict, remove=()) -> dict:
+    """Proves the connection works, then saves it and switches the app over to it."""
+    for k, v in updates.items():
+        os.environ[k] = v
+    for k in remove:
+        os.environ.pop(k, None)
+    b = build_broker(key, real)
+    acct = b.account()            # proves it works before anything is saved
+    if e.running and e.broker is not None and getattr(e.broker, "storage_key", lambda: None)() != getattr(b, "storage_key", lambda: None)():
+        e.stop()
+    write_env(dict(updates, BROKER=key, BROKER_MODE="real" if real else "practice"), remove)
     e.broker = b
-    e.add("start", "Connected to your Alpaca paper account", "You're ready. Press Start when you'd like the bot to begin.")
+    e.approvals.clear()
+    with e._cache_lock:
+        e._cache.clear()
+    e._seen_sales, e._alarmed, e._managed = None, set(), (0.0, set())
+    name = getattr(b, "name", "Alpaca")
+    if real:
+        e.settings["real_money_on"] = True
+        e.settings["watch_only"] = True    # start carefully: watch first, then turn on trading yourself
+        save_settings(e.settings)
+        e.add("warn", f"Connected to your REAL-MONEY {name} account",
+              f"Account value ${float(acct['equity']):,.0f}. The bot starts in Watch only. It may use at most "
+              f"${C.REAL_MONEY_CAP:,.0f}, and it only ever touches stocks it buys itself.")
+    else:
+        e.add("start", f"Connected to your {name} practice account", "You're ready. Press Start when you'd like the bot to begin.")
+    PENDING.clear()
     return acct
+
+
+def save_credentials(e, token: str | None = None, key: str | None = None, secret: str | None = None, real: bool = False):
+    """Alpaca: saves either a Connect-with-Alpaca token or a key pair, and uses it right away."""
+    p = "ALPACA_LIVE_" if real else "ALPACA_"
+    if token:
+        updates, remove = {p + "OAUTH_TOKEN": token}, (p + "API_KEY", p + "SECRET_KEY")
+    else:
+        updates, remove = {p + "API_KEY": key, p + "SECRET_KEY": secret}, (p + "OAUTH_TOKEN",)
+    return activate(e, "alpaca", real, updates, remove)
+
+
+def connect_start(e, body: dict) -> dict:
+    """Step one of connecting any broker. Returns {"ok": True} when done, or the next step."""
+    key = str(body.get("broker", "alpaca")).lower()
+    if key not in BROKERS:
+        raise ValueError("Pick a broker from the list.")
+    mode = "real" if body.get("mode") == "real" or key == "schwab" else "practice"
+    real = check_real(mode, body.get("confirm"))
+    f = lambda k: str(body.get(k) or "").strip()  # noqa: E731
+    name = BROKERS[key]["name"]
+    try:
+        if key == "alpaca":
+            k, sec = f("key"), f("secret")
+            if not real and not k.startswith("PK"):
+                raise ValueError("That isn't a paper key. Paper keys start with PK. Make sure Alpaca says 'Paper' at the top left.")
+            if real and not k.startswith("AK"):
+                raise ValueError("That isn't a real-money key. Real-money keys start with AK (practice keys start with PK).")
+            if not sec:
+                raise ValueError("Paste the secret key too.")
+            acct = save_credentials(e, key=k, secret=sec, real=real)
+            return {"ok": True, "equity": acct["equity"]}
+        if key == "tradier":
+            if not f("token"):
+                raise ValueError("Paste your Tradier access token.")
+            acct = activate(e, "tradier", real, {"TRADIER_TOKEN": f("token"), "TRADIER_ACCOUNT": f("account")})
+            return {"ok": True, "equity": acct["equity"]}
+        if key == "schwab":
+            import broker_schwab as SW
+            if not f("app_key") or not f("app_secret"):
+                raise ValueError("Paste your Schwab app key and secret (from developer.schwab.com, Dashboard > Apps).")
+            os.environ["SCHWAB_APP_KEY"], os.environ["SCHWAB_APP_SECRET"] = f("app_key"), f("app_secret")
+            PENDING.clear()
+            PENDING.update(broker="schwab", real=True, updates={"SCHWAB_APP_KEY": f("app_key"), "SCHWAB_APP_SECRET": f("app_secret"),
+                                                                "SCHWAB_ACCOUNT": f("account")})
+            PENDING["public"] = {"broker": "schwab", "step": "paste_url", "url": SW.login_url(f("app_key")),
+                                 "callback": SW.callback_url()}
+            return {"ok": False, **PENDING["public"]}
+        if key == "webull":
+            import broker_webull as WB
+            if not f("app_key") or not f("app_secret"):
+                raise ValueError("Paste your Webull App Key and App Secret.")
+            os.environ["WEBULL_APP_KEY"], os.environ["WEBULL_APP_SECRET"] = f("app_key"), f("app_secret")
+            WB.WebullClient(real, f("app_key"), f("app_secret")).create_token()
+            PENDING.clear()
+            PENDING.update(broker="webull", real=real, updates={"WEBULL_APP_KEY": f("app_key"), "WEBULL_APP_SECRET": f("app_secret"),
+                                                                "WEBULL_ACCOUNT": f("account")})
+            PENDING["public"] = {"broker": "webull", "step": "approve_in_app" if real else "check", "started": time.time()}
+            if not real:   # sandbox tokens work right away
+                return connect_check(e)
+            return {"ok": False, **PENDING["public"]}
+        if key == "ibkr":
+            gw = f("gateway") or "https://localhost:5000"
+            PENDING.clear()
+            PENDING.update(broker="ibkr", real=real, updates={"IBKR_GATEWAY": gw, "IBKR_ACCOUNT": f("account")})
+            PENDING["public"] = {"broker": "ibkr", "step": "gateway", "url": gw}
+            return connect_check(e)
+    except SetupError as ex:
+        raise ValueError(str(ex)) from None
+    except BrokerError as ex:
+        raise ValueError(f"{name} didn't accept that ({str(ex).split(': ', 1)[-1]}).") from None
+    raise ValueError("unknown broker")
+
+
+def connect_finish(e, body: dict) -> dict:
+    """Schwab: the address the person landed on after signing in."""
+    if PENDING.get("broker") != "schwab":
+        raise ValueError("Start again: choose Schwab and paste your app key and secret.")
+    import broker_schwab as SW
+    u = PENDING["updates"]
+    try:
+        SW.finish_login(u["SCHWAB_APP_KEY"], u["SCHWAB_APP_SECRET"], str(body.get("url", "")))
+        acct = activate(e, "schwab", True, u)
+    except (SetupError, ValueError) as ex:
+        raise ValueError(str(ex)) from None
+    except BrokerError as ex:
+        raise ValueError(f"Schwab didn't finish the sign-in ({str(ex).split(': ', 1)[-1]}). Sign in again; the code only works for a minute or so.") from None
+    return {"ok": True, "equity": acct["equity"]}
+
+
+def connect_check(e) -> dict:
+    """Webull and IBKR: has the person finished the step outside the app yet?"""
+    key = PENDING.get("broker")
+    if key not in ("webull", "ibkr"):
+        raise ValueError("Nothing is waiting to connect.")
+    real = PENDING["real"]
+    if key == "ibkr":
+        from broker_ibkr import IBKRBroker
+        for k, v in PENDING["updates"].items():
+            os.environ[k] = v
+        st = IBKRBroker(real=real).status()
+        if not st["running"]:
+            return {"ok": False, **PENDING["public"], "status": "not_running"}
+        if not st["authenticated"]:
+            return {"ok": False, **PENDING["public"], "status": "sign_in"}
+    try:
+        acct = activate(e, key, real, PENDING["updates"])
+    except SetupError as ex:
+        if key == "webull" and time.time() - PENDING["public"].get("started", 0) > 330:
+            PENDING.clear()
+            raise ValueError("The Webull approval expired (it lasts 5 minutes). Start again.") from None
+        return {"ok": False, **(PENDING.get("public") or {}), "status": "waiting", "detail": str(ex)}
+    except BrokerError as ex:
+        if key == "webull" and ex.status in (401, 403):
+            return {"ok": False, **(PENDING.get("public") or {}), "status": "waiting"}
+        raise ValueError(f"{BROKERS[key]['name']} said: {str(ex).split(': ', 1)[-1]}") from None
+    return {"ok": True, "equity": acct["equity"]}
+
+
+def set_real_money(e, body: dict) -> dict:
+    """Turns real money on (after typing REAL MONEY) or off."""
+    on = bool(body.get("on"))
+    if on:
+        check_real("real", body.get("confirm"))
+    elif e.running and e.is_real:
+        e.stop()
+    e.settings["real_money_on"] = on
+    save_settings(e.settings)
+    e.approvals.clear()
+    e.add("warn" if on else "settings", "Real money turned " + ("ON" if on else "off"),
+          (f"The bot may use up to ${C.REAL_MONEY_CAP:,.0f}" + (", and asks you before each buy." if C.ASK_BEFORE_BUY else ".")) if on
+          else "The bot won't trade a real-money account until you turn this back on.")
+    return {"ok": True}
 
 
 def oauth_finish(e, query: dict) -> tuple[bool, str]:
@@ -1443,8 +1758,10 @@ def oauth_finish(e, query: dict) -> tuple[bool, str]:
     if query.get("error"):
         return False, "You didn't allow the connection on Alpaca's page. Nothing was changed. You can try again any time."
     state, code = query.get("state", ""), query.get("code", "")
-    if not state or _oauth_states.pop(state, None) is None or not code:
+    hit = _oauth_states.pop(state, None) if state else None
+    if not hit or not code:
         return False, "This sign-in link has expired. Go back to the app and click Connect with Alpaca again."
+    env = hit[1] if isinstance(hit, tuple) else "paper"
     body = urllib.parse.urlencode({"grant_type": "authorization_code", "code": code, "client_id": C.ALPACA_OAUTH_CLIENT_ID,
                                    "client_secret": C.ALPACA_OAUTH_CLIENT_SECRET, "redirect_uri": OAUTH_REDIRECT}).encode()
     try:
@@ -1457,11 +1774,15 @@ def oauth_finish(e, query: dict) -> tuple[bool, str]:
     except Exception as ex:
         log.warning("Connect with Alpaca failed: %s", ex)
         return False, f"Alpaca didn't finish the connection ({ex}). Please try again."
+    real = env == "live"
     try:
-        acct = save_credentials(e, token=token)
+        acct = save_credentials(e, token=token, real=real)
     except Exception as ex:
-        return False, ("Connected, but that account couldn't be reached as a PAPER (practice) account. "
-                       f"On Alpaca's page, make sure you choose your Paper account. ({ex})")
+        kind = "REAL-MONEY (live)" if real else "PAPER (practice)"
+        return False, (f"Connected, but that account couldn't be reached as a {kind} account. "
+                       f"On Alpaca's page, make sure you choose the right account. ({ex})")
+    if real:
+        return True, f"Your Alpaca REAL-MONEY account (${float(acct['equity']):,.0f}) is connected. The bot starts in Watch only."
     return True, f"Your Alpaca practice account (${float(acct['equity']):,.0f}) is connected."
 
 
@@ -1478,14 +1799,18 @@ h1{{color:{color};font-size:24px;margin:0 0 8px}}a{{display:inline-block;margin-
 
 def connect_broker():
     load_env(ENV_FILE)
+    key, real = configured_broker()
     try:
-        b = AlpacaBroker()
+        b = build_broker(key, real)
+    except SetupError as e:
+        return None, str(e)
+    try:
         b.account()
-        return b, None
-    except LiveKeyError as e:
+    except SetupError as e:      # e.g. a Schwab sign-in that ran out: keep the broker so the page can say so
         return None, str(e)
     except Exception as e:
-        return None, f"Could not connect: {e}"
+        return None, f"Could not connect to {getattr(b, 'name', 'the broker')}: {e}"
+    return b, None
 
 
 class QuietServer(ThreadingHTTPServer):
@@ -1518,11 +1843,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (WEB / "help.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/state":
             return self._send(200, ENGINE.state())
-        if self.path == "/oauth/start":
+        if self.path.split("?")[0] == "/oauth/start":
             if not oauth_available():
                 return self._send(404, oauth_page(False, "Connect with Alpaca isn't set up in this copy. Paste your API keys instead."), "text/html; charset=utf-8")
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            env = "paper"
+            if q.get("env") == "live":
+                try:
+                    check_real("real", q.get("confirm"))
+                except ValueError as ex:
+                    return self._send(400, oauth_page(False, str(ex)), "text/html; charset=utf-8")
+                env = "live"
             self.send_response(302)
-            self.send_header("Location", oauth_start_url())
+            self.send_header("Location", oauth_start_url(env))
             self.end_headers()
             return
         if self.path.startswith("/oauth/callback"):
@@ -1591,8 +1924,8 @@ class Handler(BaseHTTPRequestHandler):
             return e.protect(str(body.get("symbol", "")).upper())
         elif path == "/api/settings":
             s = dict(e.settings)
-            e._update_at = 0  # re-check for a new version on the next pass
-            for k in list(EDITABLE) + ["watch_only", "earnings_blackout", "keep_awake", "start_with_windows", "tour_done", "strategy", "auto_earnings", "lock_gains", "check_updates"]:
+            for k in list(EDITABLE) + ["watch_only", "earnings_blackout", "keep_awake", "start_with_windows", "tour_done", "strategy", "auto_earnings", "lock_gains",
+                                       "real_cap", "real_daily_loss", "real_risk_pct", "ask_before_buy"]:
                 if k in body:
                     s[k] = body[k]
             old = dict(e.settings)
@@ -1621,8 +1954,11 @@ class Handler(BaseHTTPRequestHandler):
                       prof["short"] + " Stocks you already own keep their safety stops and targets.")
                 return {"ok": True}
             if old_watch != e.settings["watch_only"]:
-                e.add("settings", "Switched to " + ("Watch only" if e.settings["watch_only"] else "Practice trading"),
-                      "Shows what it would buy, without buying." if e.settings["watch_only"] else "It will now place paper orders on its own.")
+                trading = "Real-money trading" if e.is_real else "Practice trading"
+                e.add("settings", "Switched to " + ("Watch only" if e.settings["watch_only"] else trading),
+                      "Shows what it would buy, without buying." if e.settings["watch_only"] else
+                      (f"It will now place REAL orders at {e.bname}" + (", after asking you." if C.ASK_BEFORE_BUY else ".") if e.is_real
+                       else "It will now place paper orders on its own."))
             else:
                 e.add("settings", "Settings saved", "")
         elif path == "/api/shortcut":
@@ -1659,16 +1995,20 @@ class Handler(BaseHTTPRequestHandler):
             return e.start_backtest(str(body.get("strategy", "")), int(body.get("years", 3)))
         elif path == "/api/reset":
             return start_over(e, body)
-        elif path == "/api/keys":
-            key, secret = str(body.get("key", "")).strip(), str(body.get("secret", "")).strip()
-            if not key.startswith("PK"):
-                raise ValueError("That isn't a paper key. Paper keys start with PK. Make sure Alpaca says 'Paper' at the top left.")
-            if not secret:
-                raise ValueError("Paste the secret key too.")
-            try:
-                save_credentials(e, key=key, secret=secret)
-            except Exception as ex:
-                raise ValueError(f"Alpaca didn't accept those keys ({ex}).")
+        elif path == "/api/keys":     # Alpaca practice keys (older pages)
+            return connect_start(e, {"broker": "alpaca", "mode": "practice", "key": body.get("key"), "secret": body.get("secret")})
+        elif path == "/api/connect":
+            return connect_start(e, body)
+        elif path == "/api/connect/finish":
+            return connect_finish(e, body)
+        elif path == "/api/connect/check":
+            return connect_check(e)
+        elif path == "/api/connect/cancel":
+            PENDING.clear()
+        elif path == "/api/realmoney":
+            return set_real_money(e, body)
+        elif path == "/api/approve":
+            return e.answer_approval(str(body.get("symbol", "")).upper(), bool(body.get("ok")))
         else:
             raise ValueError("unknown action")
 
@@ -1677,6 +2017,8 @@ def start_over(e: Engine, body: dict) -> dict:
     """After the user resets their paper account on Alpaca's website: connect the
     new account's keys, file away the old trade log and clear the dashboard."""
     key, secret = str(body.get("key", "")).strip(), str(body.get("secret", "")).strip()
+    if e.broker is not None and (getattr(e.broker, "key", "alpaca") != "alpaca" or getattr(e.broker, "is_real", False)):
+        raise ValueError("Start over is for Alpaca practice accounts. Use the Connect screen to switch accounts.")
     if not key.startswith("PK"):
         raise ValueError("That isn't a paper key. Paper keys start with PK.")
     if not secret:
@@ -1711,7 +2053,8 @@ def start_over(e: Engine, body: dict) -> dict:
     if bot.TRADE_LOG.exists():
         archived = bot.TRADE_LOG.with_name(f"trade_log_before_reset_{datetime.now():%Y-%m-%d_%H%M}.csv")
         bot.TRADE_LOG.rename(archived)
-    ENV_FILE.write_text(f"ALPACA_API_KEY={key}\nALPACA_SECRET_KEY={secret}\n", encoding="utf-8")
+    write_env({"ALPACA_API_KEY": key, "ALPACA_SECRET_KEY": secret, "BROKER": "alpaca", "BROKER_MODE": "practice"},
+              ("ALPACA_OAUTH_TOKEN",))
     e.broker = b
     e.activity.clear()
     e._seen_sales, e._alarmed = None, set()
@@ -1723,13 +2066,6 @@ def start_over(e: Engine, body: dict) -> dict:
           f"Starting balance ${acct['equity']:,.0f}. The bot is stopped. Press Start when you're ready."
           + (f" Your old order list was saved as {archived.name}." if archived else ""))
     return {"ok": True, "equity": acct["equity"], "number": acct["number"]}
-
-
-def version_tuple(v) -> tuple:
-    try:
-        return tuple(int(x) for x in str(v).split(".")[:3])
-    except ValueError:
-        return (0,)
 
 
 def restart_app(e):
@@ -1811,7 +2147,7 @@ def main():
         ENGINE.add("buy", "Would buy 12 COST at $912.40", "Demo data. Safety stop $884.10, profit target $969.00. Most it can lose: $340 (0.34% of the account).")
         ENGINE.add("idle", "Checked 49 stocks. Nothing else worth buying right now", "Demo data.")
     elif err and ENV_FILE.exists():
-        ENGINE.add("error", "Couldn't connect to Alpaca", err)
+        ENGINE.add("error", f"Couldn't connect to {BROKERS[configured_broker()[0]]['name']}", err)
     elif broker and settings.get("was_running") and bot.claim_trading_lock():
         ENGINE.start()  # it was running when the app was last closed
 

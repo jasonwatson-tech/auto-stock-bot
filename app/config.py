@@ -85,6 +85,15 @@ ORDER_TAG = "atrbot"
 
 # "Connect with Alpaca" (OAuth). These come from the app on Alpaca's Connect page
 # (https://app.alpaca.markets/connect). Leave them empty to hide the button; people can
-# still paste API keys. This app only ever asks for, and uses, PAPER (practice) access.
+# still paste API keys. Practice access by default; real money only as described below.
 ALPACA_OAUTH_CLIENT_ID = "bd18bc829bb32ae09723c9fcc0422bd4"
-ALPACA_OAUTH_CLIENT_SECRET = "ca5e8fd3b10de2f2c0b1d60edc4667f6c0ceecf1"  # public by design: desktop apps can't keep a secret; paper access only
+ALPACA_OAUTH_CLIENT_SECRET = "ca5e8fd3b10de2f2c0b1d60edc4667f6c0ceecf1"  # public by design: desktop apps can't keep a secret
+
+# ---------------------------------------------------------------------------
+# Real money (only in a copy that has the ALLOW_REAL_MONEY file, and only after
+# the person types REAL MONEY in the app). The app sets these from Settings.
+# ---------------------------------------------------------------------------
+REAL_MONEY_CAP = 0             # most the bot may have invested, in dollars (0 = won't buy)
+REAL_DAILY_LOSS_DOLLARS = 0    # stop buying for the day after losing this many dollars
+REAL_RISK_PCT = 0.5            # % of the account risked per trade with real money
+ASK_BEFORE_BUY = True          # real money: ask the person to approve each buy

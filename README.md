@@ -31,12 +31,7 @@ Auto Stock Bot buys and sells US stocks for you, following a careful set of rule
 
 ## Watch: install and use it in 80 seconds
 
-
-
-
 https://github.com/user-attachments/assets/d6d8c5cb-1f11-4d91-be4e-0d9519f05ff8
-
-
 
 ## What you need
 
@@ -76,6 +71,22 @@ Treat keys like a password. The bot saves them only on your computer (in `.env` 
 **Connection stopped working?** Open **⚙ Settings → Start over**, or click **Connect with Alpaca** again.
 **Want a fresh practice account?** Open **⚙ Settings → Start over**. It walks you through it.
 **Removing:** Windows Settings → Apps → Installed apps → Auto Stock Bot → Uninstall.
+
+### Using a different broker
+
+Alpaca is the easiest, but the bot can also connect to these. Pick one on the Connect screen (or **⚙ Settings → Broker → Switch…**) and follow the steps shown.
+
+| Broker | Practice account? | What you'll need |
+|---|---|---|
+| **Alpaca** | Yes | One click with **Connect with Alpaca**, or API keys. |
+| **Charles Schwab** *(Beta)* | No | Your own free app at [developer.schwab.com](https://developer.schwab.com) (Trader API – Individual). You sign in again every 7 days. |
+| **Webull** | Yes (paperTrade) | An App Key and Secret from Webull's Developer Console (practice keys are approved in minutes); for real money, approve sign-ins in the Webull app. |
+| **Tradier** *(Beta)* | Yes (sandbox) | A Tradier brokerage account (free to open, even for practice), then one access token from API Access. |
+| **Interactive Brokers** *(Advanced, Beta)* | Yes (paper) | IBKR's Client Portal Gateway (a Java program) running on your PC. |
+
+**Fidelity, Robinhood, Vanguard:** they don't let apps like this place stock trades. Open a free Alpaca account just for the bot.
+
+*Beta* means the connection was built from the broker's official documentation and tested against sample responses, but hasn't yet been confirmed by a user of that broker. Please try it on a practice account first and [report anything odd](https://github.com/jasonwatson-tech/auto-stock-bot/issues).
 
 ## Features
 
@@ -132,15 +143,15 @@ Click a stock for what the company does, a 3-month chart with your buy, stop and
 
 | Rule | What it means |
 |---|---|
-| **Safety stop on every buy** | Each purchase gets a stop-loss and a profit target, held at Alpaca, so they work even when your PC is off. |
+| **Safety stop on every buy** | Each purchase gets a stop-loss and a profit target, held at your broker, so they work even when your PC is off. |
 | **Small, fixed risk** | About 1% of the account at risk per trade, and no more than 3% at risk in total. |
 | **No buying in a falling market** | No new buys while the S&P 500 is below its 200-day average. |
 | **No earnings surprises** | No buys within 5 days of a company's earnings report. |
 | **Spread out** | At most 5 stocks at once, 3 new buys a day and 2 per industry. All of these are adjustable. |
 | **Bad-day brake** | New buys pause for the day if the account falls 2%. |
-| **Paper only** | Real-money keys are refused. |
+| **Practice money only** | The public download refuses real-money accounts. |
 
-Your Alpaca sign-in (or keys) is saved only on your computer and is sent only to Alpaca. You can remove the app's access anytime on Alpaca's website.
+Your broker sign-in (or keys) is saved only on your computer and is sent only to that broker. You can remove the app's access anytime on your broker's website.
 
 ## FAQ
 
@@ -151,12 +162,12 @@ Usually for a good reason, and the activity feed says which one: no stock has th
 
 <details><summary><b>Can I lose real money?</b></summary>
 
-No. It only works with an Alpaca paper (practice) account and refuses real-money keys.
+Not with the public download: it only works with practice (paper) accounts and refuses real-money accounts.
 </details>
 
 <details><summary><b>What happens when my computer is off or asleep?</b></summary>
 
-It can't look for new buys, but the safety stops and profit targets keep working because they're held at Alpaca.
+It can't look for new buys, but the safety stops and profit targets keep working because they're held at your broker.
 </details>
 
 <details><summary><b>Can I try it without an Alpaca account?</b></summary>

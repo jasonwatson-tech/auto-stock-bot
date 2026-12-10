@@ -159,10 +159,31 @@ def portfolio_risk(positions, open_orders, equity):
 # ---------------------------------------------------------------------------
 # One check
 # ---------------------------------------------------------------------------
-def run_once(broker, dry_run: bool = False, progress=None) -> dict:
-    """Returns a short summary dict (used by the tests). progress(step) is told which step is running."""
+def real_money(broker) -> bool:
+    return bool(getattr(broker, "is_real", False))
+
+
+def managed_symbols(broker, open_orders) -> set[str]:
+    """Stocks the bot itself bought (or has its own orders for). In a real-money account
+    the bot looks after only these, and leaves everything else in the account alone."""
+    syms = {o.symbol for o in open_orders if is_bot_order(o)}
+    try:
+        since = datetime.now(TZ) - timedelta(days=200)
+        syms |= {o.symbol for o in broker.orders("all", after=since) if is_bot_order(o) and o.side == "buy" and o.filled_qty > 0}
+    except Exception:
+        log.exception("Couldn't read past orders to tell the bot's stocks apart")
+    return syms
+
+
+def run_once(broker, dry_run: bool = False, progress=None, approve=None, waiting_approval=None) -> dict:
+    """Returns a short summary dict (used by the tests). progress(step) is told which step is running.
+    approve(plan) is called instead of placing a buy when C.ASK_BEFORE_BUY is on (real money);
+    waiting_approval is the set of tickers already waiting for the person's answer."""
     step = progress or (lambda _s: None)
-    summary = {"placed": [], "orders": [], "cancelled": [], "skipped": {}, "setups": [], "halt": None, "dry_run": dry_run}
+    summary = {"placed": [], "orders": [], "cancelled": [], "skipped": {}, "setups": [], "halt": None, "dry_run": dry_run,
+               "queued": [], "real": real_money(broker)}
+    real = summary["real"]
+    waiting_approval = set(waiting_approval or ())
 
     def halt(msg):
         summary["halt"] = msg
@@ -181,7 +202,12 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
     acct = broker.account()
     equity = acct["equity"]
     if acct["blocked"]:
-        return halt("Alpaca reports the account is blocked from trading")
+        return halt(f"{getattr(broker, 'name', 'The broker')} reports the account is blocked from trading")
+    cap = None
+    if real:
+        cap = float(getattr(C, "REAL_MONEY_CAP", 0) or 0)
+        if cap <= 0:
+            return halt("real money: set the most the bot may use in Settings first")
     day_pl_pct = (equity / acct["last_equity"] - 1) * 100 if acct["last_equity"] else 0.0
     log.info(f"Account equity ${equity:,.2f} ({day_pl_pct:+.2f}% today), buying power ${acct['buying_power']:,.2f}")
 
@@ -207,7 +233,16 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
         open_orders = broker.orders("open")
 
     positions = broker.positions()
-    total_risk, exposure, unprotected, held, pending = portfolio_risk(positions, open_orders, equity)
+    others = set()
+    if real:   # only the bot's own stocks count; the rest of the account is left alone
+        mine = managed_symbols(broker, open_orders)
+        others = {p["symbol"] for p in positions if p["symbol"] not in mine}
+        positions = [p for p in positions if p["symbol"] in mine]
+        open_orders_mine = [o for o in open_orders if o.symbol in mine or is_bot_order(o)]
+    else:
+        open_orders_mine = open_orders
+    total_risk, exposure, unprotected, held, pending = portfolio_risk(positions, open_orders_mine, equity)
+    pending |= waiting_approval
     for sym in unprotected:
         log.warning("Position %s has NO stop order at Alpaca. Check it in the Alpaca dashboard.", sym)
     for p in positions:
@@ -220,13 +255,23 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
         return halt(f"outside the entry window {C.NO_ENTRY_BEFORE}-{C.NO_ENTRY_AFTER} Central")
     if day_pl_pct <= -C.DAILY_LOSS_LIMIT_PCT:
         return halt(f"daily loss limit hit ({day_pl_pct:.2f}% today)")
+    if real:
+        lost = acct["last_equity"] - equity
+        limit = float(getattr(C, "REAL_DAILY_LOSS_DOLLARS", 0) or 0)
+        if limit > 0 and lost >= limit:
+            return halt(f"real money: down ${lost:,.0f} today, your stop-for-the-day limit is ${limit:,.0f}")
     today_start = now.astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
     todays = [o for o in broker.orders("all", after=today_start)
               if o.side == "buy" and is_bot_order(o) and (o.filled_qty > 0 or o.status in ("new", "accepted", "partially_filled", "pending_new"))]
     entries_left_today = C.MAX_NEW_ENTRIES_PER_DAY - len(todays)
     slots = C.MAX_OPEN_POSITIONS - len(held | pending)
     risk_left = equity * C.MAX_TOTAL_RISK_PCT / 100 - total_risk
-    exposure_left = equity * C.MAX_TOTAL_EXPOSURE_PCT / 100 - exposure
+    exposure_cap = equity * C.MAX_TOTAL_EXPOSURE_PCT / 100
+    if cap is not None:
+        exposure_cap = min(exposure_cap, cap)    # never more than the person allowed
+    exposure_left = exposure_cap - exposure
+    if real and exposure_left < 1:
+        return halt(f"real money: the bot already uses ${exposure:,.0f} of the ${cap:,.0f} you allowed")
     max_new = min(C.MAX_NEW_ENTRIES_PER_RUN, entries_left_today, slots)
     if max_new <= 0:
         return halt(f"limit reached (entries left today {entries_left_today}, open slots {slots})")
@@ -262,6 +307,8 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
     for sym in scan_list:
         if sym in held or sym in pending:
             reason = "already held or pending"
+        elif sym in others:
+            reason = "you already own it yourself (the bot leaves your own stocks alone)"
         elif sym in cooldown:
             reason = f"sold within the last {C.COOLDOWN_DAYS} days (cooldown)"
         elif sym in C.EARNINGS_BLACKOUT:
@@ -287,17 +334,20 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
             in_sector[sector(s_)] = in_sector.get(sector(s_), 0) + 1
     summary["sector_skips"] = []
     for st in setups:
-        if len(summary["placed"]) >= max_new:
+        if len(summary["placed"]) + len(summary["queued"]) >= max_new:
             break
         sec = sector(st.symbol)
         if sec and in_sector.get(sec, 0) >= getattr(C, "MAX_PER_SECTOR", 99):
             log.info("Skip %s: already %d %s stocks (limit %d)", st.symbol, in_sector[sec], sec, C.MAX_PER_SECTOR)
             summary["sector_skips"].append((st.symbol, sec))
             continue
-        sz = S.size_position(equity, st.entry, st.stop, risk_budget=risk_left)
+        budget = risk_left
+        if real:   # real money uses its own, usually smaller, risk per trade
+            budget = min(budget, equity * min(float(getattr(C, "REAL_RISK_PCT", 0.5)), C.RISK_PER_TRADE_PCT) / 100)
+        sz = S.size_position(equity, st.entry, st.stop, risk_budget=budget)
         if sz.shares > 0 and sz.position_value > exposure_left:
-            sz = S.size_position(equity, st.entry, st.stop, risk_budget=min(risk_left, exposure_left / st.entry * (st.entry - st.stop)))
-        if sz.shares < 1 or sz.risk_pct < 0.25:
+            sz = S.size_position(equity, st.entry, st.stop, risk_budget=min(budget, exposure_left / st.entry * (st.entry - st.stop)))
+        if sz.shares < 1 or (sz.risk_pct < 0.25 and not real):   # a small real-money limit makes small trades
             log.info("Skip %s: not enough room left under the risk/exposure caps", st.symbol)
             continue
         if sz.risk_pct > C.ABSOLUTE_MAX_RISK_PCT:  # belt and braces for your 5% rule
@@ -324,6 +374,17 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
             summary["orders"].append(row)
             continue
         coid = f"{C.ORDER_TAG}-{st.symbol}-{now.astimezone(TZ):%Y%m%d%H%M%S}"
+        if approve is not None and getattr(C, "ASK_BEFORE_BUY", False):
+            approve({"symbol": st.symbol, "shares": sz.shares, "entry": st.entry, "stop": st.stop, "target": st.target,
+                     "risk": sz.dollars_at_risk, "value": sz.position_value, "coid": coid, "row": row, "reason": st.reason})
+            log.info("Asked you to approve buying %s (%d shares)", st.symbol, sz.shares)
+            if sec:
+                in_sector[sec] = in_sector.get(sec, 0) + 1
+            summary["queued"].append(st.symbol)
+            summary["orders"].append(row)
+            risk_left -= sz.dollars_at_risk
+            exposure_left -= sz.position_value
+            continue
         try:
             order = broker.submit_bracket(st.symbol, sz.shares, st.entry, st.stop, st.target, coid)
         except Exception as e:  # one rejected order shouldn't stop the run
@@ -337,7 +398,7 @@ def run_once(broker, dry_run: bool = False, progress=None) -> dict:
         summary["orders"].append(row)
         risk_left -= sz.dollars_at_risk
         exposure_left -= sz.position_value
-    if not summary["placed"]:
+    if not summary["placed"] and not summary["queued"]:
         log.info("No trade this run. Doing nothing is a valid decision.")
     return summary
 

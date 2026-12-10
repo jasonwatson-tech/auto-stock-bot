@@ -131,7 +131,7 @@
   .field label output{font-variant-numeric:tabular-nums;color:var(--green)}
   .field p{margin:4px 0 8px;color:var(--muted);font-size:13px}
   input[type=range]{width:100%;accent-color:var(--green)}
-  input[type=text],input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  input[type=text],input[type=password],input[type=number]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .chip{background:#f1efea;border-radius:99px;padding:3px 6px 3px 11px;font-size:13px;font-weight:600;display:inline-flex;gap:4px;align-items:center}
   .chip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1}
@@ -141,6 +141,26 @@
   .modal .card{max-width:520px;width:100%;padding:28px}
   .modal ol{padding-left:20px;color:var(--ink)} .modal li{margin:6px 0}
   .err-text{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+  #connect .card{max-width:600px;max-height:calc(100vh - 40px);overflow:auto}
+  .blist{display:grid;gap:8px;margin:12px 0}
+  .bopt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit}
+  .bopt:hover{border-color:#cfc8bb} .bopt.sel{border:2px solid var(--blue);padding:9px 13px}
+  .bopt:disabled{opacity:.5;cursor:not-allowed}
+  .bopt b{display:block;font-size:15px} .bopt small{color:var(--muted);font-size:13px}
+  .bopt .grow{flex:1}
+  .tag{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+  .tag.easy{background:var(--green-soft);color:var(--green)} .tag.beta{background:var(--blue-soft);color:var(--blue)} .tag.adv{background:var(--amber-soft);color:var(--amber)}
+  .realbox{background:var(--red-soft);color:#8a2a1e;border:1px solid #efc6bf;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+  .realbox b{color:var(--red)} .realbox input{margin-top:8px;width:100%}
+  .cxpanel{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+  .cxpanel input{width:100%}
+  .realbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--red);color:#fff;border-radius:12px;padding:9px 16px;margin-bottom:12px;font-weight:650;font-size:14px}
+  .realbar.off{background:var(--red-soft);color:var(--red)}
+  .realbar .grow{flex:1} .realbar small{font-weight:500;opacity:.9}
+  .badge.real{background:var(--red);color:#fff}
+  .appr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid var(--red);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .appr .grow{flex:1;min-width:240px} .appr b{font-size:16px} .appr p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .yours{font-size:12px;font-weight:650;background:#f1efea;color:var(--muted);border-radius:99px;padding:2px 9px;margin-left:8px}
   details.how{margin-top:16px}
   details.how summary{cursor:pointer;font-weight:650;list-style:none}
   details.how summary::-webkit-details-marker{display:none}
@@ -265,13 +285,6 @@
   .hlist li.past{color:var(--muted)}
   .hlist li.past small{display:block;font-size:12.5px;margin-top:2px}
   .healthpill.earlier i{box-shadow:0 0 0 3px rgba(183,121,31,.25)}
-  .updbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green-soft);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:14.5px}
-  .updbar[hidden]{display:none}
-  .updbar>span:nth-child(2){flex:1;min-width:240px}
-  .updbar .btn{padding:7px 14px;font-size:14px;text-decoration:none}
-  .updlink{color:var(--green);font-weight:600;font-size:14px}
-  .updx{background:none;border:0;font-size:20px;color:var(--muted);cursor:pointer;padding:0 4px}
-  .updic{font-size:22px}
   .disclosure{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f6f4f0;font-size:12.5px;line-height:1.5;color:var(--muted)}
   .oauth-btn{display:block;text-align:center;font-size:16.5px;padding:13px 18px;margin-top:12px;text-decoration:none}
   /* ---------- action & animation ---------- */
@@ -351,7 +364,7 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg>
     </div>
     <div class="brand">__APP_NAME__</div>
-    <span class="badge" data-tip="practice" title="This uses Alpaca's paper account: practice money, not real money.">Practice money</span>
+    <span class="badge" id="moneyBadge" data-tip="practice" title="Practice money, not real money.">Practice money</span>
     <div class="spacer"></div>
     <button class="healthpill" id="healthPill" hidden title="Is everything OK? Click for details"><i></i><span>All good</span></button>
     <span class="modepill" id="modePill" hidden></span>
@@ -367,7 +380,8 @@
     <button class="iconbtn" id="openSettings">⚙ Settings</button>
   </header>
 
-  <div class="updbar" id="updBar" hidden></div>
+  <div id="realBar"></div>
+  <div id="approvals"></div>
   <div id="alerts"></div>
 
   <section class="card hero">
@@ -380,7 +394,7 @@
     </div>
     <button class="switchwrap" id="modeSwitch" role="switch" aria-checked="false" title="Click to turn practice trading on or off">
       <span class="switch"></span>
-      <span><b>Place practice trades</b><small id="modeState">Off: watch only, no orders</small></span>
+      <span><b id="modeLabel">Place practice trades</b><small id="modeState">Off: watch only, no orders</small></span>
     </button>
     <button class="ib" data-tipkey="mode" aria-label="What does this switch do?">ⓘ</button>
     <div class="controls" data-tip="controls">
@@ -467,6 +481,26 @@
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Settings">
   <h3 data-tip="settings">Settings</h3>
+  <div class="toggle-row"><div><b>Broker</b><small id="brokerNote"></small></div>
+    <button class="btn ghost" id="switchBroker" style="padding:8px 14px;font-size:14px">Switch…</button></div>
+  <div id="moneyBox" hidden>
+    <h3 class="section-title" data-tip="s_real">Real money</h3>
+    <div class="toggle-row"><div><b>Allow real-money trading</b><small id="realNote">Off: the bot won't trade a real-money account.</small></div>
+      <button class="switchwrap" id="tReal" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+    <div class="field"><label>Most the bot may use <output id="oCap"></output></label>
+      <p>The total the bot may have invested at once, in dollars. It never goes over this, whatever the account holds.</p>
+      <input type="number" id="fCap" min="50" step="50" style="width:160px"></div>
+    <div class="field"><label>Stop for the day after losing <output id="oDayLoss"></output></label>
+      <p>If the account is down this many dollars today, the bot makes no new buys until tomorrow.</p>
+      <input type="number" id="fDayLoss" min="10" step="10" style="width:160px"></div>
+    <div class="field"><label>Risk per trade with real money <output id="oRealRisk"></output></label>
+      <p>The most one real-money trade can lose if its stop is hit, as a share of the account.</p>
+      <input type="range" id="fRealRisk" min="0.1" max="1" step="0.1"></div>
+    <div class="toggle-row"><div><b>Ask me before each buy</b><small>The bot finds the trade, then waits up to 15 minutes for you to press Approve. Strongly recommended at first.</small></div>
+      <button class="switchwrap" id="tAsk" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+    <button class="btn go" id="saveMoney" style="margin-top:8px">Save money limits</button>
+  </div>
+  <h3 class="section-title">Limits</h3>
   <p style="color:var(--muted);margin:0">The bot keeps these limits no matter what.</p>
   <div class="field">
     <label data-tip="s_risk">Risk per trade <output id="oRisk"></output></label>
@@ -484,7 +518,7 @@
   </div>
   <div class="field">
     <label data-tip="s_check">How often to check the market</label>
-    <p>Your safety stops are watched by Alpaca every second either way. This only sets how often the bot looks for new buys.</p>
+    <p>Your safety stops are watched by your broker every second either way. This only sets how often the bot looks for new buys.</p>
     <div class="seg" id="fCheck" role="radiogroup">
       <button data-v="15" role="radio">Every 15 min</button><button data-v="30" role="radio">Every 30 min</button><button data-v="60" role="radio">Every hour</button>
     </div>
@@ -533,14 +567,12 @@
     <button class="switchwrap" id="tEarn" role="switch" aria-checked="true"><span class="switch"></span></button></div>
   <div class="toggle-row"><div><b>Lock in gains</b><small>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid, so a winner can't turn into a loser. The stop only ever moves up.</small></div>
     <button class="switchwrap" id="tLock" role="switch" aria-checked="false"><span class="switch"></span></button></div>
-  <div class="toggle-row"><div><b>Tell me when a new version is out</b><small>Twice a day the app looks at its GitHub page for a newer version and shows a note at the top. It never downloads or installs anything by itself.</small></div>
-    <button class="switchwrap" id="tUpd" role="switch" aria-checked="true"><span class="switch"></span></button></div>
   <h3 class="section-title">Shortcut</h3>
   <div class="toggle-row" style="border-bottom:0"><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
     <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
 
   <h3 class="section-title" data-tip="s_quit">Shut down</h3>
-  <div class="toggle-row" style="border-bottom:0"><div><b>Shut down Auto Stock Bot</b><small>Auto Stock Bot runs quietly in the background, even after you close this page. This turns it off completely. Your safety stops and targets stay in place at Alpaca. Open it again with the desktop icon.</small></div>
+  <div class="toggle-row" style="border-bottom:0"><div><b>Shut down Auto Stock Bot</b><small>Auto Stock Bot runs quietly in the background, even after you close this page. This turns it off completely. Your safety stops and targets stay in place at your broker. Open it again with the desktop icon.</small></div>
     <button class="btn ghost" id="quitBtn" style="padding:8px 14px;font-size:14px">Shut down</button></div>
 
   <h3 class="section-title" data-tip="s_reset">Start over</h3>
@@ -646,26 +678,17 @@
 <!-- connect modal -->
 <div class="modal" id="connect">
   <div class="card">
-    <h2 style="font-size:20px">Connect your Alpaca practice account</h2>
-    <div id="oauthBox" hidden>
-      <a class="btn go oauth-btn" href="/oauth/start">Connect with Alpaca</a>
-      <p style="margin:10px 0 2px;font-size:14.5px">Opens Alpaca's website. Sign in (or <b>sign up free</b>), choose your <b>Paper</b> account, and click <b>Allow</b>. You'll come straight back here, connected. No keys to copy.</p>
-      <p class="disclosure"><b>Authorize Auto Stock Bot.</b> By allowing Auto Stock Bot to access your Alpaca account, you are granting Auto Stock Bot access to your account information and authorization to place transactions in your account at your direction. Alpaca does not warrant or guarantee that Auto Stock Bot will work as advertised or expected. Before authorizing, <a href="https://github.com/jasonwatson-tech/auto-stock-bot" target="_blank" rel="noopener">learn more about Auto Stock Bot</a>.</p>
-      <details id="keysAlt" style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Or paste your API keys instead</summary><div id="keysSlot"></div></details>
-    </div>
-    <div id="keysForm">
-    <p style="margin:6px 0 4px;color:var(--muted);font-size:14px">No Alpaca account yet? <a href="https://alpaca.markets" target="_blank" rel="noopener">Sign up free</a>. A practice-only account needs no money.</p>
-    <ol>
-      <li>Sign in at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a>.</li>
-      <li>In the <b>upper-left corner</b>, choose your <b>Paper Trading</b> account (its number starts with <b>PA</b>).</li>
-      <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
-      <li>Copy both keys and paste them below. Alpaca shows the <b>Secret Key only once</b>, so copy it right away. The keys are saved only on this computer.</li>
-    </ol>
-    <div class="field" style="margin:14px 0"><label>API Key ID</label><input type="text" id="kKey" placeholder="PK…" autocomplete="off"></div>
-    <div class="field" style="margin:14px 0"><label>Secret Key</label><input type="password" id="kSecret" autocomplete="off"></div>
-    <div class="err-text" id="kErr"></div>
-    <button class="btn go" id="kSave">Connect</button>
-    </div>
+    <div style="display:flex;align-items:center;gap:10px"><h2 style="font-size:20px;margin:0;flex:1">Connect your broker</h2>
+      <button class="btn ghost" id="cxClose" style="padding:6px 12px;font-size:14px" hidden>Close</button></div>
+    <p style="margin:6px 0 0;color:var(--muted);font-size:14px">Pick where your account is. Your sign-in details are saved only on this computer.</p>
+    <div class="blist" id="bList"></div>
+    <p style="margin:0;color:var(--muted);font-size:13px">Fidelity, Robinhood or Vanguard? They don't let apps like this place trades. You can open a free <a href="https://alpaca.markets" target="_blank" rel="noopener">Alpaca</a> account just for the bot and move in only the money you want it to use.</p>
+    <div id="cxModeRow" style="margin-top:14px" hidden><div class="seg" id="cxMode" role="radiogroup">
+      <button data-m="practice" role="radio">Practice money</button><button data-m="real" role="radio">Real money</button></div></div>
+    <div class="realbox" id="cxReal" hidden><b>Real money.</b> The bot can lose real money. It starts in Watch only, it may use at most the amount you set in Settings (normally $1,000), and it only ever touches stocks it buys itself.
+      <label style="display:block;margin-top:8px;font-weight:650">Type REAL MONEY to continue</label><input type="text" id="cxConfirm" autocomplete="off" placeholder="Type it here"></div>
+    <div class="cxpanel" id="cxPanel"></div>
+    <div class="err-text" id="cxErr"></div>
   </div>
 </div>
 
@@ -716,12 +739,10 @@ async function refresh(){
 
 function render(){
   const a = S.account, st = S.settings;
-  $("connect").classList.toggle("open", !S.connected);
-  if (S.oauth_available && $("oauthBox").hidden) {   // one-click sign-in first; keys tucked under "Or paste…"
-    $("oauthBox").hidden = false; $("keysSlot").appendChild($("keysForm"));
-  }
+  drawConnect();
+  renderReal();
   let alerts = "";
-  if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to Alpaca.</div>`;
+  if (S.demo) alerts += `<div class="alert info">Demo mode: everything here is made up. Nothing is connected to a broker.</div>`;
   if (S.error) alerts += `<div class="alert err">${esc(S.error)}</div>`;
   if (S.other_bot) alerts += `<div class="alarm"><div><b>⚠ Another bot is already running</b><span>The old text-window bot (atr_bot folder) seems to be open. Only one bot may trade at a time, so Auto Stock Bot is waiting. Close the other window, then press Start.</span></div></div>`;
   for (const sym of (S.risk ? S.risk.unprotected : [])) alerts += `<div class="alarm"><div><b>⚠ ${esc(sym)} isn't protected</b>
@@ -734,7 +755,7 @@ function render(){
   const watch = st.watch_only, open = S.clock && S.clock.is_open;
   const dot = $("dot"); dot.className = "dot" + (S.running || S.checking ? (watch ? " on watch" : " on") : "") + (S.checking ? " busy" : "");
   if (S.running) {
-    $("statusTitle").textContent = watch ? "Running: watching only (no orders)" : "Running: placing practice trades";
+    $("statusTitle").textContent = watch ? "Running: watching only (no orders)" : (S.broker && S.broker.real ? "Running: trading REAL money" : "Running: placing practice trades");
     let sub = S.checking ? "Checking the market now…" : (S.next_check ? `Next check ${until(S.next_check)}` : "Starting…");
     if (S.clock && !open) sub = "Market is closed. " + sub;
     $("statusSub").textContent = sub;
@@ -750,10 +771,12 @@ function render(){
   if ($("checkBtn").innerHTML !== cbHtml) $("checkBtn").innerHTML = cbHtml;
   $("modeSwitch").setAttribute("aria-checked", !watch);
   $("modeSwitch").disabled = !S.connected;
-  $("modeState").textContent = watch ? "Off: watch only, no orders" : `On: up to ${st.risk_per_trade_pct}% risk per trade`;
+  const realAcct = S.broker && S.broker.real;
+  $("modeLabel").textContent = realAcct ? "Place real-money trades" : "Place practice trades";
+  $("modeState").textContent = watch ? "Off: watch only, no orders" : (realAcct ? `On: up to ${money(st.real_cap)}, ${st.real_risk_pct}% risk per trade` : `On: up to ${st.risk_per_trade_pct}% risk per trade`);
   const mp = $("modePill"); mp.hidden = !S.connected;
   mp.className = "modepill " + (watch ? "watch" : "trade");
-  mp.textContent = watch ? "👀 Watch only: no orders" : "✅ Placing practice trades";
+  mp.textContent = watch ? "👀 Watch only: no orders" : (S.broker && S.broker.real ? "⚠ Trading real money" : "✅ Placing practice trades");
 
   // stats
   if (a) {
@@ -780,8 +803,9 @@ function render(){
   renderWeather(S.weather, S.market_events);
   renderReport(S.report);
   $("sellAllBtn").hidden = !(S.positions && S.positions.length);
-  $("versionNote").textContent = `Auto Stock Bot ${S.version || ""}. Practice money only (Alpaca paper trading).`;
-  renderUpdate(S.update);
+  $("versionNote").textContent = `Auto Stock Bot ${S.version || ""}.` + (S.real_unlocked ? " Real-money trading is available in this copy." : " Practice money only.");
+  renderMoney();
+  $("resetBtn").disabled = !(S.broker && (S.broker.key === "alpaca" || S.broker.key === "demo") && !S.broker.real);
   renderFinished(S.finished || [], S.score);
   renderAlerts(S.events || [], S.boot);
   if (!S.settings.tour_done && !tourShown) { tourShown = true; openTour(); }
@@ -867,6 +891,8 @@ function renderPositions(ps){
       track = `<div class="track"><div class="entry" style="left:${f(p.avg_entry)}%" title="Bought at ${money(p.avg_entry,2)}"></div>
         <div class="now" data-price="${p.price}" style="left:${f(p.price)}%"><span class="num">${money(p.price,2)}</span></div></div>
         <div class="ends num"><span>Safety stop <b>${money(p.stop,2)}</b> (${pct((p.stop/p.price-1)*100)})</span><span>Target <b>${money(p.target,2)}</b> (${pct((p.target/p.price-1)*100)})</span></div>`;
+    } else if (p.yours) {
+      track = `<div class="alert info" style="margin:12px 0 0">You own this yourself, so the bot leaves it alone: no safety stop, never sold by the bot.</div>`;
     } else {
       track = `<div class="alarm" style="margin:12px 0 0"><div><b>No safety stop</b><span>Nothing would sell it automatically if the price kept falling.</span></div>
         <button class="btn fix" data-fix="${esc(p.symbol)}">Add safety stop</button></div>`;
@@ -874,7 +900,7 @@ function renderPositions(ps){
     const note = (S.notes || {})["open:" + p.symbol];
     track += `<div>${note ? `<div class="note">📝 ${esc(note)}</div>` : ""}<button class="notebtn" data-note="open:${esc(p.symbol)}" data-label="${esc(p.symbol)}">${note ? "✎ Edit note" : "✎ Add a note"}</button></div>`;
     return `<div class="pos" data-p="${esc(p.symbol)}"><div class="pos-top"><div><span class="ticker">${tk(p.symbol)}</span>
-      <span class="meta num"> · ${p.qty} shares, bought at ${money(p.avg_entry,2)}</span>${(S.sectors||{})[p.symbol] ? `<span class="sector">${esc(S.sectors[p.symbol])}</span>` : ""}${earnBadge(p.symbol)}${p.selling ? "" : `<button class="sellbtn" data-sell="${esc(p.symbol)}">Sell now</button>`}</div>
+      <span class="meta num"> · ${p.qty} shares, bought at ${money(p.avg_entry,2)}</span>${(S.sectors||{})[p.symbol] ? `<span class="sector">${esc(S.sectors[p.symbol])}</span>` : ""}${earnBadge(p.symbol)}${p.yours ? `<span class="yours">Yours · not the bot's</span>` : ""}${p.selling || p.yours ? "" : `<button class="sellbtn" data-sell="${esc(p.symbol)}">Sell now</button>`}</div>
       <div class="num ${up?"up":"down"}" style="font-weight:700">${signed(p.unrealized_pl)} <span style="font-weight:500">(${pct(p.pl_pct)})</span></div></div>${track}</div>`;
   }).join("");
 }
@@ -1009,21 +1035,6 @@ function renderStyles(){
   };
 }
 
-
-// ---------- new version available ----------
-function renderUpdate(u){
-  const bar = $("updBar");
-  let skipped = ""; try { skipped = localStorage.getItem("asb_upd_skip") || ""; } catch (e) {}
-  if (!u || skipped === u.version) { bar.hidden = true; return; }
-  if (bar.dataset.v === u.version && !bar.hidden) return;
-  bar.dataset.v = u.version; bar.hidden = false;
-  bar.innerHTML = `<span class="updic" aria-hidden="true">🎁</span>
-    <span><b>Version ${esc(u.version)} is available.</b> You have ${esc(S.version)}. Your keys, settings and trade history are kept when you install it.</span>
-    <a class="btn go" href="${esc(u.download)}" target="_blank" rel="noopener">Download</a>
-    <a class="updlink" href="${esc(u.page)}" target="_blank" rel="noopener">What's new</a>
-    <button class="updx" aria-label="Hide until the next version">×</button>`;
-  bar.querySelector(".updx").onclick = () => { try { localStorage.setItem("asb_upd_skip", u.version); } catch (e) {} bar.hidden = true; };
-}
 
 // ---------- action & animation ----------
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1260,8 +1271,9 @@ $("sellAllBtn").onclick = async () => {
         <div><span>Stocks</span><b>${p.count} (${p.symbols.map(esc).join(", ")})</b></div>
         <div><span>About</span><b>${money(p.value)}</b></div>
         <div><span>Compared with what you paid</span><b class="${p.pl>=0?"up":"down"}">${signed(p.pl)}</b></div></div>
-      <p style="margin:0">This cancels <b>every</b> open order, sells every stock ${whenOpen(p.market_open, p.next_open)}, and ${p.running ? "<b>stops the bot</b> so it doesn't buy right back" : "leaves the bot stopped"}.
-        It's practice money, but it can't be undone.</p>`, "Sell everything", () => post("/api/sellall"));
+      <p style="margin:0">${S.broker && S.broker.real
+          ? `This cancels the bot's orders and sells <b>every stock the bot bought</b> ${whenOpen(p.market_open, p.next_open)} (stocks you own yourself are left alone), and ${p.running ? "<b>stops the bot</b>" : "leaves the bot stopped"}. <b>This is real money</b> and can't be undone.`
+          : `This cancels <b>every</b> open order, sells every stock ${whenOpen(p.market_open, p.next_open)}, and ${p.running ? "<b>stops the bot</b> so it doesn't buy right back" : "leaves the bot stopped"}. It's practice money, but it can't be undone.`}</p>`, "Sell everything", () => post("/api/sellall"));
   } catch (e) { alert(e.message); }
 };
 
@@ -1269,9 +1281,9 @@ $("sellAllBtn").onclick = async () => {
 const LESSONS = [
   ["What is a stock?", `<p>A stock is a tiny piece of a company. If the company does well and people want its shares, the price goes up; if not, it goes down. Prices move every second the market is open (8:30 AM to 3:00 PM Central, weekdays).</p><p><a href="https://www.investopedia.com/terms/s/stock.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
   ["What is a fund (ETF)?", `<p>A fund holds many stocks at once. Buying one share of <b>SPY</b> is like buying a sliver of the 500 biggest US companies. Funds usually move more calmly than single companies, which is why the <b>Steady funds</b> style only buys these.</p><p><a href="https://www.investopedia.com/terms/e/etf.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
-  ["Practice money vs real money", `<p>Your account is an Alpaca <b>paper</b> account: the prices are real, but the money is pretend. Nothing you do here can lose real money. The bot is locked to paper trading and refuses real-money keys.</p>`],
+  ["Practice money vs real money", `<p>A <b>paper</b> (practice) account uses real prices but pretend money, so nothing you do there can lose real money. Real money only happens if you connect a real-money account and turn it on by typing REAL MONEY. In the public download, the bot is locked to practice money.</p>`],
   ["What the bot does, in one minute", `<p>Every check, it looks at a list of big companies and funds, finds the ones that fit its trading style (for example, a small dip in a stock that has been rising for months), and buys a small amount. Every purchase gets a <b>safety stop</b> and a <b>profit target</b>. Then it waits. Most checks end with "nothing worth buying", and that's normal.</p>`],
-  ["Safety stop and profit target", `<p>A <b>safety stop</b> is an order to sell automatically if the price falls to a set level. It keeps a bad trade from becoming a big loss. A <b>profit target</b> sells automatically when the price rises to a set level. Whichever is hit first cancels the other. Both live at Alpaca, so they work even when your computer is off.</p><p><a href="https://www.investopedia.com/terms/s/stop-lossorder.asp" target="_blank" rel="noopener">Stop orders on Investopedia ↗</a></p>`],
+  ["Safety stop and profit target", `<p>A <b>safety stop</b> is an order to sell automatically if the price falls to a set level. It keeps a bad trade from becoming a big loss. A <b>profit target</b> sells automatically when the price rises to a set level. Whichever is hit first cancels the other. Both live at your broker, so they work even when your computer is off.</p><p><a href="https://www.investopedia.com/terms/s/stop-lossorder.asp" target="_blank" rel="noopener">Stop orders on Investopedia ↗</a></p>`],
   ["Why losing trades are normal", `<p>Even good strategies lose often. What matters is that losses are small and wins are bigger. The bot risks about 1% of the account per trade and aims to make 2–3× that when it wins. Winning only 4 trades in 10 can still come out ahead.</p>`],
   ["What is ATR?", `<p><b>ATR</b> (Average True Range) is how much a stock usually moves in a day, averaged over 14 days. A jumpy stock has a bigger ATR, so the bot gives it a wider safety stop and buys fewer shares, which keeps the money at risk the same.</p><p><a href="https://www.investopedia.com/terms/a/atr.asp" target="_blank" rel="noopener">More on Investopedia ↗</a></p>`],
   ["Gaps: when the price jumps overnight", `<p>Stops only work while the market is open. If bad news comes out overnight, a stock can open far below its stop, and the sale happens at that lower price. This is called a <b>gap</b>. That's why the bot avoids buying right before earnings reports.</p>`],
@@ -1383,7 +1395,6 @@ function renderComputer(){
     : (st.keep_awake ? (c.keep_awake_active ? "On now: the computer won't sleep." : "Turns on when you press Start.") : "");
   $("tEarn").setAttribute("aria-checked", !!st.auto_earnings);
   $("tLock").setAttribute("aria-checked", !!st.lock_gains);
-  $("tUpd").setAttribute("aria-checked", st.check_updates !== false);
   const skipping = Object.entries(S.earnings || {}).filter(([k, v]) => v.skip).map(([k]) => k);
   $("earnNote").textContent = S.earnings_error ? "Couldn't reach Nasdaq's calendar just now, so only your own skip list is used. It will try again later."
     : st.auto_earnings ? (skipping.length ? "Skipping for now: " + skipping.join(", ") : "No stocks on the list report in the next 5 days.") : "";
@@ -1400,7 +1411,6 @@ $("tAlerts").onclick = async () => {
 };
 $("tEarn").onclick = () => post("/api/settings", {auto_earnings: !S.settings.auto_earnings}).catch(e => alert(e.message));
 $("tLock").onclick = () => post("/api/settings", {lock_gains: !S.settings.lock_gains}).catch(e => alert(e.message));
-$("tUpd").onclick = () => post("/api/settings", {check_updates: S.settings.check_updates === false}).catch(e => alert(e.message));
 $("tAwake").onclick = () => post("/api/settings", {keep_awake: !S.settings.keep_awake}).catch(e => alert(e.message));
 $("tStartup").onclick = () => post("/api/settings", {start_with_windows: !S.computer.startup}).catch(e => alert(e.message));
 $("deskBtn").onclick = () => post("/api/shortcut").then(() => alert("Done. Look for the Auto Stock Bot icon on your desktop.")).catch(e => alert(e.message));
@@ -1438,7 +1448,7 @@ $("resetBtn").onclick = openReset;
 let quitting = false;
 $("restartBtn").onclick = () => confirmBox("Restart Auto Stock Bot?",
   `<p>The app closes and opens again by itself. It takes about 10 seconds, and this page reloads when it's ready.</p>
-   <p>If the bot is running, it starts running again. Stocks you own stay protected by their safety stops at Alpaca the whole time.</p>`,
+   <p>If the bot is running, it starts running again. Stocks you own stay protected by their safety stops at your broker the whole time.</p>`,
   "Restart", async () => {
     const oldBoot = S && S.boot;
     try { await post("/api/restart"); }
@@ -1468,13 +1478,13 @@ $("restartBtn").onclick = () => confirmBox("Restart Auto Stock Bot?",
     setTimeout(poll, 1500);
   });
 $("quitBtn").onclick = async () => {
-  if (!confirm("Shut down Auto Stock Bot?\n\nIt will stop checking the market until you open it again. Stocks you own stay protected by their safety stops at Alpaca.")) return;
+  if (!confirm("Shut down Auto Stock Bot?\n\nIt will stop checking the market until you open it again. Stocks you own stay protected by their safety stops at your broker.")) return;
   quitting = true;
   try { await post("/api/quit"); } catch {}
   openDrawer(false);
   document.body.innerHTML = `<div style="max-width:520px;margin:15vh auto;text-align:center;font:16px/1.6 'Segoe UI',system-ui,sans-serif;color:#1c2230">
     <h1 style="font-size:24px">Auto Stock Bot is shut down</h1>
-    <p>It's no longer checking the market. Your stocks are still protected by their safety stops at Alpaca.</p>
+    <p>It's no longer checking the market. Your stocks are still protected by their safety stops at your broker.</p>
     <p>To start it again, double-click the <b>Auto Stock Bot</b> icon on your desktop.</p></div>`;
 };
 $("resetCancel").onclick = () => $("resetModal").classList.remove("open");
@@ -1496,7 +1506,7 @@ function drawResetBtnLabel(){ $("resetNext").textContent = ["Stop the bot and co
 // ---------- tour ----------
 let tourShown = false, tourStep = 0;
 const TOUR = [
-  {t: "Welcome to __APP_NAME__ 👋", b: "This bot buys and sells stocks for you, using <b>practice money</b> in your Alpaca paper account. Nothing here uses real money, so it's a safe way to learn.",
+  {t: "Welcome to __APP_NAME__ 👋", b: "This bot buys and sells stocks for you, using <b>practice money</b> in a paper account to start with. Practice mode can't lose real money, so it's a safe way to learn.",
    art: `<div style="font-size:44px">🎓💵</div><div style="color:var(--muted);margin-top:6px">Practice money only</div>`},
   {t: "Two ways to run it", b: "<b>Watch only</b> looks for good buys and tells you what it <i>would</i> do, without buying. When you're comfortable, turn on <b>Place practice trades</b> and it buys and sells by itself.",
    art: `<div class="switchwrap" aria-checked="true" style="pointer-events:none"><span class="switch"></span><span><b>Place practice trades</b><small>On: up to 1% risk per trade</small></span></div>`},
@@ -1519,7 +1529,7 @@ $("tourBack").onclick = () => { if (tourStep) { tourStep--; drawTour(); } };
 $("tourSkip").onclick = endTour;
 // ---------- context clues (ⓘ) ----------
 const TIPS = {
-  practice:  {t:"Practice money", x:"Prices are real, but the money is pretend (an Alpaca paper account). Nothing here can lose real money.", h:"practice-money"},
+  practice:  {t:"Practice money", x:"Practice: prices are real, but the money is pretend (a paper account). Nothing in practice mode can lose real money. A red REAL MONEY badge means real money.", h:"practice-money"},
   mode:      {t:"Place practice trades", x:"Off = Watch only: the bot shows what it would buy, but places no orders. On = it buys and sells practice shares by itself.", h:"top-bar"},
   controls:  {t:"Start and Check now", x:"Start makes the bot check the market every 30 minutes while it's open. Check now looks right away. Stopping never removes your safety stops.", h:"top-bar"},
   scan:      {t:"Live scan", x:"Shows the bot at work. During a check each stock lights up as the bot looks at it; afterwards they are colored by result. Hover a stock to see why.", h:"scan"},
@@ -1527,7 +1537,7 @@ const TIPS = {
   summary:   {t:"How you're doing", x:"What the bot bought and sold, how much the account moved, and how the S&P 500 did over the same time. Pick today, this week, this month or this year.", h:"today"},
   equity:    {t:"Account value", x:"Everything together: cash plus what your stocks are worth right now.", h:"cards"},
   today:     {t:"Today", x:"How much the account has gone up or down since yesterday's close.", h:"cards"},
-  cash:      {t:"Cash", x:"Your money that isn't in any stock. Alpaca's \"buying power\" is higher because it includes money it would lend; the bot never borrows.", h:"cards"},
+  cash:      {t:"Cash", x:"Your money that isn't in any stock. Your broker's \"buying power\" can be higher because it includes money it would lend; the bot never borrows.", h:"cards"},
   risk:      {t:"Money at risk", x:"Roughly what you'd lose if every safety stop were hit at once. The bot keeps it under 3% of the account.", h:"cards"},
   chart:     {t:"Account value chart", x:"Your account over time. The dashed line is what simply buying the S&P 500 would have done with the same money.", h:"chart"},
   reportcard:{t:"Report card", x:"Is the bot doing as well as its 3-year test predicted, and how does it compare with the S&P 500? Early on it says \"Too early to tell\".", h:"report-card"},
@@ -1537,20 +1547,21 @@ const TIPS = {
   finished:  {t:"Finished trades", x:"Stocks bought and then sold: the result, why it sold (target, stop or by you) and how long it was held. Add notes to learn from each one.", h:"finished"},
   orders:    {t:"Orders the bot placed", x:"Every order with the reason the bot placed it. You can download the list for Excel.", h:"finished"},
   activity:  {t:"What the bot is doing", x:"Every check, buy and sale explained in plain English, newest first. \"Nothing worth buying\" is normal: it waits for good setups.", h:"activity"},
-  health:    {t:"Health check", x:"Checks the connection to Alpaca, that every stock has a safety stop, that the bot is checking on time, and more.", h:"health"},
+  health:    {t:"Health check", x:"Checks the connection to your broker, that every stock has a safety stop, that the bot is checking on time, and more.", h:"health"},
   fixstop:   {t:"Missing safety stop", x:"This adds a safety stop and profit target to a stock that has none. Nothing is placed until you confirm.", h:"safety-stop-fix"},
   settings:  {t:"Settings", x:"Limits the bot always keeps, the stocks it looks at, and computer options. Press Save limits after changing the sliders.", h:"settings"},
   s_risk:    {t:"Risk per trade", x:"The most one trade can lose if its safety stop is hit. At 1% on a $100,000 account, that's about $1,000.", h:"limits"},
   s_pos:     {t:"Most stocks owned at once", x:"Fewer stocks means less to watch; more spreads the risk. Waiting buy orders count too.", h:"limits"},
   s_day:     {t:"Most new buys per day", x:"Stops the bot from buying too much in a single day.", h:"limits"},
-  s_check:   {t:"How often to check", x:"Only how often the bot looks for new buys. Your safety stops are watched by Alpaca every second either way.", h:"limits"},
+  s_check:   {t:"How often to check", x:"Only how often the bot looks for new buys. Your safety stops are watched by your broker every second either way.", h:"limits"},
   s_sec:     {t:"Most from one industry", x:"Stocks in the same industry tend to rise and fall together, so this spreads the risk.", h:"limits"},
   s_loss:    {t:"Stop buying after a bad day", x:"If the account falls this much in one day, no new buys until tomorrow.", h:"limits"},
   s_skip:    {t:"Skip these stocks", x:"Tickers the bot should leave alone, for example just before an earnings report.", h:"limits"},
   s_computer:{t:"Computer & alerts", x:"Pop-up alerts, keeping Windows awake while the bot runs, and starting the bot with Windows.", h:"computer"},
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
-  s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at Alpaca.", h:"computer"},
+  s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
+  s_real:    {t:"Real money", x:"Only in a copy where real money is allowed. The bot can lose real money, so it has its own limits: a dollar cap on what it may use, a daily loss stop, smaller risk per trade, and (on by default) asking you before each buy. It only touches stocks it buys itself.", h:"real-money"},
   s_reset:   {t:"Start over", x:"Walks you through resetting your practice account on Alpaca's website and connecting the new keys.", h:"reset"},
 };
 function makeIb(key, corner){
@@ -1622,8 +1633,11 @@ $("toggleBtn").onclick = () => { if (!S.running) startScanHold(); post(S.running
 $("checkBtn").onclick = () => (startScanHold(), post("/api/check")).catch(e => alert(e.message));
 $("modeSwitch").onclick = () => {
   if (!S.settings.watch_only) return post("/api/settings", {watch_only:true});
-  if (confirm(`Let the bot place practice (paper) orders by itself?\n\nEach trade risks at most ${S.settings.risk_per_trade_pct}% of the account, and every order comes with a safety stop and a profit target. You can switch back any time.`))
-    post("/api/settings", {watch_only:false});
+  const real = S.broker && S.broker.real;
+  const msg = real
+    ? `Let the bot place REAL-MONEY orders at ${BN()}?\n\nIt may use at most ${money(S.settings.real_cap)}, risks at most ${S.settings.real_risk_pct}% of the account per trade, and every order comes with a safety stop.${S.settings.ask_before_buy ? " It asks you before each buy." : " It buys WITHOUT asking you first."}`
+    : `Let the bot place practice (paper) orders by itself?\n\nEach trade risks at most ${S.settings.risk_per_trade_pct}% of the account, and every order comes with a safety stop and a profit target. You can switch back any time.`;
+  if (confirm(msg)) post("/api/settings", {watch_only:false}).catch(e => alert(e.message));
 };
 
 // settings drawer
@@ -1655,7 +1669,7 @@ async function openFix(sym){
   $("fixTitle").textContent = `Protect your ${sym} shares`; $("fixBody").textContent = "Working out a safe level…";
   try {
     const p = await post("/api/protect/preview", {symbol:sym});
-    $("fixBody").innerHTML = `<p style="margin:0">This adds a <b>safety stop</b>: if ${esc(sym)} falls to the stop price, Alpaca automatically sells all ${p.qty} shares, so a bad drop can't keep going. It also sets a <b>profit target</b> that sells if the price rises. Whichever happens first cancels the other.</p>
+    $("fixBody").innerHTML = `<p style="margin:0">This adds a <b>safety stop</b>: if ${esc(sym)} falls to the stop price, ${esc(BN())} automatically sells all ${p.qty} shares, so a bad drop can't keep going. It also sets a <b>profit target</b> that sells if the price rises. Whichever happens first cancels the other.</p>
       <div class="plan num">
         <div><span>Price now</span><b>${money(p.price,2)}</b></div>
         <div><span>Safety stop</span><b>${money(p.stop,2)} (${pct(p.stop_pct)})</b></div>
@@ -1674,13 +1688,207 @@ $("fixGo").onclick = async () => {
   finally { $("fixGo").textContent = "Add protection"; }
 };
 
-// connect
-$("kSave").onclick = async () => {
-  $("kErr").textContent = ""; $("kSave").disabled = true; $("kSave").textContent = "Connecting…";
-  try { await post("/api/keys", {key:$("kKey").value, secret:$("kSecret").value}); $("kSecret").value = ""; }
-  catch (e) { $("kErr").textContent = e.message; }
-  finally { $("kSave").disabled = false; $("kSave").textContent = "Connect"; }
+// ---------- real money: banner, approvals, settings ----------
+function renderReal(){
+  const b = S.broker, real = !!(b && b.real), on = !!(S.settings && S.settings.real_money_on), r = S.real;
+  const badge = $("moneyBadge");
+  badge.textContent = real ? "REAL MONEY" : (b && b.key === "demo" ? "Demo" : "Practice money");
+  badge.classList.toggle("real", real);
+  badge.title = real ? `Connected to a real-money ${b.name} account.` : "Practice money, not real money.";
+  let bar = "";
+  if (real) {
+    const used = r ? `${money(r.used)} of ${money(r.cap)} used` : "";
+    bar = on ? `<div class="realbar"><span>⚠ REAL MONEY · ${esc(b.name)}${S.account ? " " + esc(S.account.number) : ""}</span><small class="grow">${used}${r && r.ask ? " · asks before each buy" : ""}${b.beta ? " · Beta connection" : ""}</small></div>`
+             : `<div class="realbar off"><span>Real-money ${esc(b.name)} account · real money is turned off, so the bot won't trade.</span><small class="grow"></small><button class="btn ghost" style="padding:5px 12px;font-size:13px" onclick="document.getElementById('openSettings').click()">Settings</button></div>`;
+  } else if (b && b.beta) {
+    bar = `<div class="alert info">${esc(b.name)} practice account (Beta connection). Tell us if anything looks wrong.</div>`;
+  }
+  $("realBar").innerHTML = bar;
+  const ap = S.approvals || [];
+  $("approvals").innerHTML = ap.map(p => `<div class="appr"><div class="grow"><b>Approve buying ${esc(p.symbol)}?</b>
+    <p>${p.shares} shares at up to ${money(p.entry,2)} (${money(p.value)}). Safety stop ${money(p.stop,2)}, target ${money(p.target,2)}. Most you could lose: about ${money(p.risk)}. Expires ${until(p.expires)}.</p></div>
+    <button class="btn ghost" data-appr="${esc(p.symbol)}" data-ok="0">Skip</button><button class="btn go" data-appr="${esc(p.symbol)}" data-ok="1">Approve buy</button></div>`).join("");
+  $("approvals").querySelectorAll("[data-appr]").forEach(btn => btn.onclick = async () => {
+    btn.disabled = true;
+    try { await post("/api/approve", {symbol: btn.dataset.appr, ok: btn.dataset.ok === "1"}); } catch (e) { alert(e.message); }
+    refresh();
+  });
+}
+function renderMoney(){
+  const b = S.broker, st = S.settings;
+  $("brokerNote").textContent = b ? `${b.name} · ${b.real ? "real money" : "practice"}${b.beta ? " · Beta" : ""}${b.login_days_left != null ? ` · sign-in ends in ${b.login_days_left} days` : ""}` : "Not connected";
+  $("moneyBox").hidden = !S.real_unlocked;
+  $("tReal").setAttribute("aria-checked", !!st.real_money_on);
+  $("realNote").textContent = st.real_money_on ? "On: the bot may trade a real-money account, within the limits below." : "Off: the bot won't trade a real-money account.";
+  $("fCap").value = st.real_cap; $("oCap").textContent = money(st.real_cap);
+  $("fDayLoss").value = st.real_daily_loss; $("oDayLoss").textContent = money(st.real_daily_loss);
+  $("fRealRisk").value = st.real_risk_pct; $("oRealRisk").textContent = st.real_risk_pct + "%";
+  $("tAsk").setAttribute("aria-checked", !!st.ask_before_buy);
+  $("fCap").oninput = () => $("oCap").textContent = money(+$("fCap").value);
+  $("fDayLoss").oninput = () => $("oDayLoss").textContent = money(+$("fDayLoss").value);
+  $("fRealRisk").oninput = () => $("oRealRisk").textContent = (+$("fRealRisk").value).toFixed(1) + "%";
+}
+$("switchBroker").onclick = () => { openDrawer(false); openConnect(); };
+$("tReal").onclick = async () => {
+  if (S.settings.real_money_on) { if (confirm("Turn real money off?\n\nThe bot stops trading the real-money account. Stocks it owns keep their safety stops.")) post("/api/realmoney", {on:false}).catch(e => alert(e.message)); return; }
+  const t = prompt(`Turn on real-money trading?\n\nThe bot may lose real money. It may use at most ${money(S.settings.real_cap)}, and only touches stocks it buys itself.\n\nType REAL MONEY to confirm:`);
+  if (t == null) return;
+  post("/api/realmoney", {on:true, confirm:t}).catch(e => alert(e.message));
 };
+$("tAsk").onclick = () => {
+  if (S.settings.ask_before_buy && !confirm("Let the bot buy with real money WITHOUT asking you first?\n\nIt still keeps every limit and puts a safety stop on every buy.")) return;
+  post("/api/settings", {ask_before_buy: !S.settings.ask_before_buy}).catch(e => alert(e.message));
+};
+$("saveMoney").onclick = () => post("/api/settings", {real_cap: +$("fCap").value, real_daily_loss: +$("fDayLoss").value, real_risk_pct: +$("fRealRisk").value})
+  .then(() => alert("Saved.")).catch(e => alert(e.message));
+
+// ---------- connect a broker ----------
+const BN = () => (S && S.broker && S.broker.name) || "your broker";
+const ORDER = ["alpaca", "schwab", "webull", "tradier", "ibkr"];
+let cx = {broker: "alpaca", mode: "practice", open: false, polling: null, drawn: ""};
+function cxReal(){ return cx.mode === "real" || cx.broker === "schwab"; }
+function openConnect(){ cx.open = true; if (S && S.broker && S.broker.key !== "demo") { cx.broker = S.broker.key; cx.mode = S.broker.real ? "real" : "practice"; } cx.drawn = ""; drawConnect(); }
+function closeConnect(){ cx.open = false; stopPoll(); $("connect").classList.remove("open"); }
+$("cxClose").onclick = closeConnect;
+function stopPoll(){ if (cx.polling) { clearInterval(cx.polling); cx.polling = null; } }
+const CX_STEPS = {
+  alpaca: real => `
+    ${S.oauth_available ? `<a class="btn go oauth-btn" id="cxOauth" href="#">Connect with Alpaca</a>
+      <p style="margin:10px 0 2px;font-size:14.5px">Opens Alpaca's website. Sign in (or <b>sign up free</b>), choose your <b>${real ? "Live (real-money)" : "Paper"}</b> account, and click <b>Allow</b>. You'll come straight back here, connected. No keys to copy.</p>
+      <p class="disclosure"><b>Authorize Auto Stock Bot.</b> By allowing Auto Stock Bot to access your Alpaca account, you are granting Auto Stock Bot access to your account information and authorization to place transactions in your account at your direction. Alpaca does not warrant or guarantee that Auto Stock Bot will work as advertised or expected. Before authorizing, <a href="https://github.com/jasonwatson-tech/auto-stock-bot" target="_blank" rel="noopener">learn more about Auto Stock Bot</a>.</p>
+      <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Or paste your API keys instead</summary>` : ""}
+    <ol>
+      <li>Sign in at <a href="https://app.alpaca.markets" target="_blank" rel="noopener">app.alpaca.markets</a> (no account? <a href="https://alpaca.markets" target="_blank" rel="noopener">sign up free</a>).</li>
+      <li>In the <b>upper-left corner</b>, choose your <b>${real ? "Live" : "Paper Trading"}</b> account${real ? "" : " (its number starts with <b>PA</b>)"}.</li>
+      <li>On the <b>Home</b> page, find the <b>API Keys</b> box on the right and click <b>Generate New Keys</b>.</li>
+      <li>Copy both keys and paste them below. Alpaca shows the <b>Secret Key only once</b>.</li>
+    </ol>
+    <div class="field" style="margin:12px 0"><label>API Key ID</label><input type="text" id="cxKey" placeholder="${real ? "AK…" : "PK…"}" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>Secret Key</label><input type="password" id="cxSecret" autocomplete="off"></div>
+    <button class="btn go" id="cxGo">Connect</button>${S.oauth_available ? "</details>" : ""}`,
+  tradier: real => `
+    <ol>
+      <li>You need a Tradier brokerage account, even for practice (it's free to open, and Tradier approves it). Apply at <a href="https://tradier.com" target="_blank" rel="noopener">tradier.com</a> if you don't have one.</li>
+      <li>Sign in at <a href="https://web.tradier.com" target="_blank" rel="noopener">web.tradier.com</a>, open <b>API Access</b> from the menu under your name, and copy the access token from the <b>${real ? "Production Account Access" : "Sandbox Account Access (Paper Trading)"}</b> section.</li>
+      <li>Paste it below.</li>
+    </ol>
+    <div class="field" style="margin:12px 0"><label>Access token</label><input type="password" id="cxToken" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>Account number (optional; leave empty to use your first account)</label><input type="text" id="cxAcct" autocomplete="off"></div>
+    <button class="btn go" id="cxGo">Connect</button>`,
+  schwab: () => `
+    <p style="font-size:14px;margin:8px 0">Schwab makes each person create their own free "app" on its developer site. You do this once; Schwab may take a few days to approve it.</p>
+    <ol>
+      <li>Go to <a href="https://developer.schwab.com" target="_blank" rel="noopener">developer.schwab.com</a> and sign up using the <b>same email as your Schwab account</b>.</li>
+      <li>Under <b>API Products</b>, choose <b>Trader API – Individual</b> and request access.</li>
+      <li>Under <b>Dashboard → Apps</b>, create an app. Set the <b>Callback URL</b> to <code>https://127.0.0.1:8182</code> exactly.</li>
+      <li>When the app says <b>Ready for use</b>, copy its <b>App Key</b> and <b>Secret</b> into the boxes below.</li>
+    </ol>
+    <div class="field" style="margin:12px 0"><label>App Key</label><input type="text" id="cxKey" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>Secret</label><input type="password" id="cxSecret" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>Account (optional: last 4 digits, if you have more than one)</label><input type="text" id="cxAcct" autocomplete="off"></div>
+    <button class="btn go" id="cxGo">Sign in to Schwab</button>
+    <div id="cxStep2" hidden style="margin-top:14px">
+      <p style="font-size:14px;margin:0 0 6px"><b>Almost done.</b> A Schwab tab opened. Sign in there and allow access. Schwab then sends you to a page that <b>won't load</b> (that's expected). Copy the <b>whole address</b> from that tab's address bar and paste it here:</p>
+      <input type="text" id="cxUrl" placeholder="https://127.0.0.1:8182/?code=…" autocomplete="off">
+      <button class="btn go" id="cxFinish" style="margin-top:10px">Finish connecting</button>
+      <p style="font-size:13px;color:var(--muted);margin:8px 0 0">Schwab asks you to sign in again every 7 days. The app reminds you a day ahead. <a href="#" id="cxReopen">Open the Schwab sign-in again</a></p>
+    </div>`,
+  webull: real => `
+    <ol>
+      <li>Sign in at <a href="https://www.webull.com/developer" target="_blank" rel="noopener">webull.com/developer</a> and click <b>Console</b>${real ? "" : `, then switch the top-left toggle to <b>paperTrade</b>`}.</li>
+      <li>Open <b>API Keys</b> and click <b>${real ? "Apply for API Service" : "Apply for OpenAPI for PaperTrade"}</b>. ${real ? "Webull reviews it (1 to 2 business days) and needs an opened Webull brokerage account." : "Practice access is approved within minutes."}</li>
+      <li>Click <b>Register an API Application</b>, name it (for example Auto Stock Bot), keep Market Data and Trading ticked, and submit.</li>
+      <li>Click <b>Generate Key</b>. Copy the <b>App Key</b> and <b>App Secret</b> right away (Webull shows them only once) and paste them below.${real ? " Then approve the sign-in in the <b>Webull phone app</b>." : ""}</li>
+    </ol>
+    <div class="field" style="margin:12px 0"><label>App Key</label><input type="text" id="cxKey" autocomplete="off"></div>
+    <div class="field" style="margin:12px 0"><label>App Secret</label><input type="password" id="cxSecret" autocomplete="off"></div>
+    <button class="btn go" id="cxGo">Connect</button>
+    <div id="cxWait" class="alert info" hidden style="margin-top:12px"></div>`,
+  ibkr: () => `
+    <p style="font-size:14px;margin:8px 0"><b>Advanced.</b> For personal accounts, IBKR requires its own helper program, the <b>Client Portal Gateway</b>, running on this computer. It needs Java, and Windows Smart App Control may block it.</p>
+    <ol>
+      <li>Install <a href="https://www.java.com" target="_blank" rel="noopener">Java</a>, then download the gateway from <a href="https://www.interactivebrokers.com/campus/ibkr-api-page/cpapi-v1/" target="_blank" rel="noopener">IBKR's Client Portal API page</a> and unzip it.</li>
+      <li>Start it: in the unzipped folder, run <code>bin\\run.bat root\\conf.yaml</code>.</li>
+      <li>Open <a href="https://localhost:5000" target="_blank" rel="noopener">https://localhost:5000</a> and sign in with your IBKR login (your browser will warn about the certificate; that's the gateway's own).</li>
+      <li>Click Connect. IBKR signs the gateway out about once a day, so expect to sign in there daily.</li>
+    </ol>
+    <div class="field" style="margin:12px 0"><label>Gateway address</label><input type="text" id="cxGw" value="https://localhost:5000" autocomplete="off"></div>
+    <button class="btn go" id="cxGo">Connect</button>
+    <div id="cxWait" class="alert info" hidden style="margin-top:12px"></div>`,
+};
+function drawConnect(){
+  if (!S) return;
+  const want = !S.connected || cx.open;
+  $("connect").classList.toggle("open", want);
+  if (!want) return;
+  $("cxClose").hidden = !S.connected;
+  if (cx.broker === "schwab" && !S.real_unlocked) cx.broker = "alpaca";
+  if (!S.real_unlocked) cx.mode = "practice";
+  const key = [cx.broker, cx.mode, S.real_unlocked, S.oauth_available].join("|");
+  if (cx.drawn === key) return;       // keep what the person typed
+  cx.drawn = key;
+  const B = S.brokers || {};
+  $("bList").innerHTML = ORDER.filter(k => B[k]).map(k => {
+    const b = B[k], off = k === "schwab" && !S.real_unlocked;
+    const tag = k === "alpaca" ? `<span class="tag easy">Easiest</span>` : b.advanced ? `<span class="tag adv">Advanced · Beta</span>` : b.beta ? `<span class="tag beta">Beta</span>` : "";
+    const how = off ? "Real money only, which isn't available in this copy." : esc(b.how);
+    return `<button class="bopt${cx.broker === k ? " sel" : ""}" data-b="${k}" ${off ? "disabled" : ""}><div class="grow"><b>${esc(b.name)}</b><small>${how}</small></div>${tag}</button>`;
+  }).join("");
+  $("bList").querySelectorAll("[data-b]").forEach(btn => btn.onclick = () => { cx.broker = btn.dataset.b; stopPoll(); $("cxErr").textContent = ""; drawConnect(); });
+  const both = S.real_unlocked && cx.broker !== "schwab";
+  $("cxModeRow").hidden = !both;
+  $("cxMode").querySelectorAll("button").forEach(btn => { const on = btn.dataset.m === cx.mode; btn.classList.toggle("sel", on); btn.setAttribute("aria-checked", on);
+    btn.onclick = () => { cx.mode = btn.dataset.m; drawConnect(); }; });
+  $("cxReal").hidden = !cxReal();
+  $("cxPanel").innerHTML = CX_STEPS[cx.broker](cxReal());
+  bindConnect();
+}
+function cxBody(extra){ return Object.assign({broker: cx.broker, mode: cxReal() ? "real" : "practice", confirm: $("cxConfirm").value}, extra); }
+const val = id => ($(id) ? $(id).value.trim() : "");
+async function cxSend(btn, path, body, busy){
+  $("cxErr").textContent = ""; const label = btn.textContent; btn.disabled = true; btn.textContent = busy || "Connecting…";
+  try { return await post(path, body); }
+  catch (e) { $("cxErr").textContent = e.message; return null; }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+function done(r){ if (r && r.ok) { stopPoll(); closeConnect(); $("cxConfirm").value = ""; refresh(); return true; } return false; }
+function bindConnect(){
+  const go = $("cxGo");
+  if ($("cxOauth")) $("cxOauth").onclick = e => {
+    e.preventDefault();
+    if (cxReal()) {
+      if ($("cxConfirm").value.trim().toUpperCase() !== "REAL MONEY") { $("cxErr").textContent = "To use real money, type REAL MONEY in the box first."; return; }
+      location.href = "/oauth/start?env=live&confirm=" + encodeURIComponent($("cxConfirm").value);
+    } else location.href = "/oauth/start";
+  };
+  if (cx.broker === "alpaca") go.onclick = async () => done(await cxSend(go, "/api/connect", cxBody({key: val("cxKey"), secret: val("cxSecret")})));
+  if (cx.broker === "tradier") go.onclick = async () => done(await cxSend(go, "/api/connect", cxBody({token: val("cxToken"), account: val("cxAcct")})));
+  if (cx.broker === "schwab") {
+    let url = (S.connecting && S.connecting.broker === "schwab") ? S.connecting.url : null;
+    const show = u => { url = u; $("cxStep2").hidden = false; window.open(u, "_blank", "noopener"); };
+    go.onclick = async () => { const r = await cxSend(go, "/api/connect", cxBody({app_key: val("cxKey"), app_secret: val("cxSecret"), account: val("cxAcct")}), "Opening Schwab…");
+      if (r && r.url) show(r.url); };
+    $("cxReopen").onclick = e => { e.preventDefault(); if (url) window.open(url, "_blank", "noopener"); };
+    $("cxFinish").onclick = async () => done(await cxSend($("cxFinish"), "/api/connect/finish", {url: val("cxUrl")}, "Finishing…"));
+    if (url) $("cxStep2").hidden = false;
+  }
+  if (cx.broker === "webull" || cx.broker === "ibkr") {
+    const wait = $("cxWait");
+    const say = r => {
+      wait.hidden = false;
+      if (cx.broker === "webull") wait.innerHTML = "<b>Approve in the Webull app.</b> Open the Webull app on your phone: Menu → Messages → OpenAPI Notifications → open the newest message → Check Now → Authorize. You have 5 minutes. Waiting…";
+      else wait.innerHTML = r.status === "not_running" ? "<b>The gateway isn't running.</b> Start it (step 2), then this page connects by itself."
+                          : "<b>Sign in to the gateway.</b> Open <a href='" + esc(r.url) + "' target='_blank' rel='noopener'>" + esc(r.url) + "</a> and sign in. Waiting…";
+    };
+    const poll = () => { stopPoll(); cx.polling = setInterval(async () => {
+      try { const r = await post("/api/connect/check", {}); if (!done(r)) say(r); } catch (e) { stopPoll(); wait.hidden = true; $("cxErr").textContent = e.message; } }, 4000); };
+    go.onclick = async () => {
+      const body = cx.broker === "webull" ? cxBody({app_key: val("cxKey"), app_secret: val("cxSecret")}) : cxBody({gateway: val("cxGw")});
+      const r = await cxSend(go, "/api/connect", body);
+      if (r && !done(r)) { say(r); poll(); }
+    };
+  }
+}
 
 async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 : 5000); }
 loop(); setInterval(tickNext, 1000);

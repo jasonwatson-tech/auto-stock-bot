@@ -373,25 +373,6 @@ def test_notices_remembered_after_they_clear(tmp_path, monkeypatch):
     assert "alpaca" in (tmp_path / "notices.json").read_text()
 
 
-def test_version_compare_and_update_check(monkeypatch):
-    import app, io, json as _j
-    assert app.version_tuple("1.10.0") > app.version_tuple("1.9.9") > app.version_tuple("1.7.0") > app.version_tuple("bad")
-    e = app.Engine.__new__(app.Engine)
-    e.broker, e.settings, e.update = object(), {"check_updates": True}, None
-    rel = {"tag_name": "v9.0.0", "html_url": "https://github.com/x/y/releases/tag/v9.0.0", "body": "New stuff",
-           "assets": [{"name": "AutoStockBot-Setup-9.0.0.zip", "browser_download_url": "https://github.com/x/y/a.zip"}]}
-
-    class R(io.BytesIO):
-        def __enter__(self): return self
-        def __exit__(self, *a): pass
-    monkeypatch.setattr(app.urllib.request, "urlopen", lambda req, timeout=0: R(_j.dumps(rel).encode()))
-    e.check_update()
-    assert e.update["version"] == "9.0.0" and e.update["download"].endswith("a.zip")
-    rel["tag_name"] = "v1.0.0"
-    e.check_update()
-    assert e.update is None
-
-
 def test_installer_asks_for_keys(tmp_path, monkeypatch):
     import install_helper as ih, broker, builtins
     monkeypatch.setattr(ih, "HERE", tmp_path)
@@ -437,12 +418,13 @@ def test_connect_with_alpaca(tmp_path, monkeypatch):
         def account(self):
             return {"equity": 100000.0}
     monkeypatch.setattr(app, "AlpacaBroker", FakeBroker)
-    e = app.Engine.__new__(app.Engine)
-    e.add = lambda *a, **k: None
+    monkeypatch.setattr(app, "SETTINGS_FILE", tmp_path / "settings.json")
+    monkeypatch.setattr(app.Engine, "_monitor", lambda self: None)
+    e = app.Engine(None, app.load_settings())
     assert app.oauth_finish(e, {"state": "forged", "code": "x"})[0] is False      # unknown state refused
     ok, msg = app.oauth_finish(e, {"state": q["state"], "code": "abc"})
     assert ok and "100,000" in msg and "client_secret=csecret" in sent["body"]
-    assert (tmp_path / ".env").read_text() == "ALPACA_OAUTH_TOKEN=tok123\n"
+    assert (tmp_path / ".env").read_text() == "ALPACA_OAUTH_TOKEN=tok123\nBROKER=alpaca\nBROKER_MODE=practice\n"
     assert app.oauth_finish(e, {"state": q["state"], "code": "abc"})[0] is False  # a link works only once
     assert app.oauth_finish(e, {"error": "access_denied"})[0] is False
     monkeypatch.delenv("ALPACA_OAUTH_TOKEN", raising=False)

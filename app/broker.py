@@ -1,66 +1,50 @@
 """
-Talks to Alpaca's web API using only Python's built-in tools (no add-on
-packages). This is the only file that talks to Alpaca, and it can only
-reach the PAPER (practice) account.
+Connections to brokers, using only Python's built-in tools (no add-on packages).
+
+Alpaca lives in this file. The other brokers live in broker_tradier.py,
+broker_schwab.py, broker_webull.py and broker_ibkr.py. make_broker() picks the
+one named in the .env file, so the rest of the app never needs to know which
+broker it's talking to.
+
+Real money is OFF unless a file named ALLOW_REAL_MONEY sits next to this file
+(the public download doesn't include it), and even then the person has to turn
+it on in the app by typing a confirmation.
 """
 from __future__ import annotations
 
-import json
 import os
-import re
-import urllib.error
 import urllib.parse
-import urllib.request
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 import config as C
+from brokers_common import (ACTIVE, BaseBroker, BrokerError, Order, SetupError, http, num as _num,
+                            parse_iso, price_str as _price)
 
-TRADING_URL = "https://paper-api.alpaca.markets/v2"  # paper only, hard-coded
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+PAPER_URL = "https://paper-api.alpaca.markets/v2"
+LIVE_URL = "https://api.alpaca.markets/v2"
+TRADING_URL = PAPER_URL   # kept for older code and tests
 DATA_URL = "https://data.alpaca.markets/v2"
 NEWS_URL = "https://data.alpaca.markets/v1beta1/news"
 
 
-class LiveKeyError(RuntimeError):
-    pass
+class LiveKeyError(SetupError):
+    """Missing keys, or keys for an account the app isn't allowed to use."""
 
 
-class AlpacaError(RuntimeError):
+class AlpacaError(BrokerError):
     def __init__(self, status, message):
-        super().__init__(f"Alpaca error {status}: {message}")
-        self.status = status
-
-
-@dataclass
-class Order:
-    id: str
-    client_order_id: str
-    symbol: str
-    side: str          # "buy" / "sell"
-    type: str          # "limit", "stop", ...
-    status: str
-    qty: float
-    filled_qty: float
-    limit_price: float | None
-    stop_price: float | None
-    submitted_at: datetime | None
-    filled_at: datetime | None
-    filled_avg_price: float | None = None
+        super().__init__(status, message, "Alpaca")
 
 
 def parse_time(s):
-    """Alpaca times look like 2026-12-03T15:00:00.123456789Z."""
-    if not s:
-        return None
-    s = s.replace("Z", "+00:00")
-    m = re.match(r"^(.*\.\d{6})\d*(.*)$", s)  # Python wants at most 6 decimal places
-    if m:
-        s = m.group(1) + m.group(2)
-    return datetime.fromisoformat(s)
+    return parse_iso(s)
 
 
-def _num(x):
-    return None if x in (None, "") else float(x)
+def real_money_unlocked() -> bool:
+    """Real-money trading is possible only in a copy that has the ALLOW_REAL_MONEY file."""
+    return os.path.exists(os.path.join(HERE, "ALLOW_REAL_MONEY"))
 
 
 def _order(o: dict) -> Order:
@@ -81,55 +65,49 @@ def _order(o: dict) -> Order:
     )
 
 
-def _price(x: float) -> str:
-    return f"{x:.2f}"
+class AlpacaBroker(BaseBroker):
+    key = "alpaca"
+    name = "Alpaca"
+    beta = False
+    supports_news = True
 
-
-class AlpacaBroker:
-    def __init__(self):
-        token = os.getenv("ALPACA_OAUTH_TOKEN", "").strip()
-        if token:  # connected with "Connect with Alpaca"; every request still goes to the PAPER address
+    def __init__(self, real: bool = False):
+        self.is_real = bool(real)
+        if self.is_real and not real_money_unlocked():
+            raise LiveKeyError("Real-money trading isn't turned on in this copy of the app.")
+        prefix = "ALPACA_LIVE_" if self.is_real else "ALPACA_"
+        self.trading_url = LIVE_URL if self.is_real else PAPER_URL
+        token = os.getenv(prefix + "OAUTH_TOKEN", "").strip()
+        super().__init__()
+        if token:  # connected with "Connect with Alpaca"
             self.headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
             return
-        key = os.getenv("ALPACA_API_KEY", "").strip()
-        secret = os.getenv("ALPACA_SECRET_KEY", "").strip()
+        key = os.getenv(prefix + "API_KEY", "").strip()
+        secret = os.getenv(prefix + "SECRET_KEY", "").strip()
         if not key or not secret:
-            raise LiveKeyError("ALPACA_API_KEY / ALPACA_SECRET_KEY are missing from the .env file.")
+            raise LiveKeyError(f"{prefix}API_KEY / {prefix}SECRET_KEY are missing from the .env file.")
         # Alpaca paper keys start with "PK"; live (real-money) keys start with "AK".
-        if not key.startswith("PK"):
+        if not self.is_real and not key.startswith("PK"):
             raise LiveKeyError(
                 "This key does not look like a PAPER key (paper keys start with 'PK'). "
                 "The bot only runs on the paper account and will not start."
             )
+        if self.is_real and key.startswith("PK"):
+            raise LiveKeyError("That's a practice (paper) key. Real-money keys start with AK.")
         self.headers = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret, "Accept": "application/json"}
 
     # ---- web requests ----------------------------------------------------
     def _request(self, method, url, params=None, body=None):
-        if params:
-            params = {k: v for k, v in params.items() if v is not None}
-            url += "?" + urllib.parse.urlencode(params)
-        data = None
-        headers = dict(self.headers)
-        if body is not None:
-            data = json.dumps(body).encode()
-            headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                raw = r.read()
-        except urllib.error.HTTPError as e:
-            text = e.read().decode(errors="replace")
-            try:
-                text = json.loads(text).get("message", text)
-            except ValueError:
-                pass
-            if e.code in (401, 403) and "data.alpaca" not in url:
-                text += " (check the keys in your .env file are your PAPER keys)"
-            raise AlpacaError(e.code, text) from None
-        return json.loads(raw) if raw else None
+            return http(method, url, headers=self.headers, params=params, body=body, broker="Alpaca")
+        except BrokerError as e:
+            msg = str(e).split(": ", 1)[-1]
+            if e.status in (401, 403) and "data.alpaca" not in url:
+                msg += " (check that you connected the right Alpaca account)"
+            raise AlpacaError(e.status, msg) from None
 
     def _trading(self, method, path, params=None, body=None):
-        return self._request(method, TRADING_URL + path, params, body)
+        return self._request(method, self.trading_url + path, params, body)
 
     def _data(self, path, params):
         return self._request("GET", DATA_URL + path, params)
@@ -142,8 +120,10 @@ class AlpacaBroker:
 
     def account(self):
         a = self._trading("GET", "/account")
+        equity = float(a["equity"])
+        self.equity_log.record(equity)
         return {
-            "equity": float(a["equity"]),
+            "equity": equity,
             "last_equity": float(a["last_equity"]),
             "buying_power": float(a["buying_power"]),
             "cash": float(a.get("cash") or 0),
@@ -170,9 +150,7 @@ class AlpacaBroker:
         return [{"t": t, "equity": e} for t, e in zip(h.get("timestamp") or [], h.get("equity") or []) if e]
 
     # ---- orders --------------------------------------------------------
-    # Statuses of orders that are still working at Alpaca
-    ACTIVE = {"new", "held", "accepted", "partially_filled", "pending_new",
-              "accepted_for_bidding", "pending_replace", "calculated"}
+    ACTIVE = ACTIVE
 
     def orders(self, status: str, after: datetime | None = None) -> list[Order]:
         if status != "open":
@@ -304,6 +282,58 @@ class AlpacaBroker:
     def latest_prices(self, symbols) -> dict[str, float]:
         res = self._data("/stocks/trades/latest", {"symbols": ",".join(symbols), "feed": C.DATA_FEED})
         return {s: float(t["p"]) for s, t in (res.get("trades") or {}).items()}
+
+
+# ---------------------------------------------------------------------------
+# Which brokers exist, and picking the one in .env
+# ---------------------------------------------------------------------------
+BROKERS = {
+    "alpaca": {"name": "Alpaca", "practice": True, "real": True, "beta": False,
+               "how": "One click, or paste API keys."},
+    "schwab": {"name": "Charles Schwab", "practice": False, "real": True, "beta": True,
+               "how": "Your own free Schwab developer app key. Sign in again every 7 days."},
+    "webull": {"name": "Webull", "practice": True, "real": True, "beta": False,
+               "how": "App Key and Secret from Webull's Developer Console. Practice keys come in minutes."},
+    "tradier": {"name": "Tradier", "practice": True, "real": True, "beta": True,
+                "how": "One access token from your Tradier account."},
+    "ibkr": {"name": "Interactive Brokers", "practice": True, "real": True, "beta": True, "advanced": True,
+             "how": "Needs IBKR's Client Portal Gateway (a Java program) running on this computer."},
+}
+
+
+def configured_broker() -> tuple[str, bool]:
+    """(broker key, real money?) from the .env settings."""
+    key = (os.getenv("BROKER") or "alpaca").strip().lower()
+    if key not in BROKERS:
+        key = "alpaca"
+    real = (os.getenv("BROKER_MODE") or "practice").strip().lower() == "real"
+    return key, real
+
+
+def make_broker(key: str | None = None, real: bool | None = None):
+    """Creates the broker connection named in .env (or the one given)."""
+    k0, r0 = configured_broker()
+    key = key or k0
+    real = r0 if real is None else real
+    if real and not real_money_unlocked():
+        raise LiveKeyError("Real-money trading isn't turned on in this copy of the app.")
+    if key == "alpaca":
+        return AlpacaBroker(real=real)
+    if key == "tradier":
+        from broker_tradier import TradierBroker
+        return TradierBroker(real=real)
+    if key == "schwab":
+        from broker_schwab import SchwabBroker
+        if not real:
+            raise LiveKeyError("Schwab has no practice accounts through its API. Use real money, or pick another broker.")
+        return SchwabBroker()
+    if key == "webull":
+        from broker_webull import WebullBroker
+        return WebullBroker(real=real)
+    if key == "ibkr":
+        from broker_ibkr import IBKRBroker
+        return IBKRBroker(real=real)
+    raise LiveKeyError(f"Unknown broker {key!r}.")
 
 
 def load_env(path):
