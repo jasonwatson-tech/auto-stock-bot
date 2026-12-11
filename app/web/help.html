@@ -152,7 +152,7 @@
     <li><b>Can stop buys:</b> when the AI finds a concrete reason (earnings in a few days, bad news, a takeover that caps the price), the bot skips that buy.</li>
     <li>It can <b>never</b> add a trade, buy more, change a size, or move a stop. If it can't be reached, the bot's normal rules decide.</li>
   </ul>
-  <p><b>Setting it up:</b> sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, add a little credit under Billing (you can set a monthly limit), create an API key, and paste it in <span class="ui">⚙ Settings → AI reviewer</span>. The key is saved only on this computer. Anthropic charges your account a small amount per review; the bot reviews only the stocks it's about to buy (at most a few a day).</p>
+  <p><b>Setting it up:</b> sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>, add a little credit under Billing (you can set a monthly limit), create an API key, and paste it in <span class="ui">⚙ Settings → More settings → AI reviewer</span>. The key is saved only on this computer. Anthropic charges your account a small amount per review; the bot reviews only the stocks it's about to buy (at most a few a day).</p>
   <div class="note">The AI can be wrong. It's an extra pair of eyes, not a guarantee, and nothing here is financial advice.</div>
 
   <h3 id="ask-claude">Ask Claude and the Explain buttons</h3>
@@ -164,7 +164,7 @@
   </ul>
 
   <h3 id="big-chart">Big chart</h3>
-  <p>Click <span class="ui">📈 Big chart</span> next to Check now, or <b>Open big chart</b> in a stock's details, to open a large candle chart in its own browser tab.</p>
+  <p>Click <span class="ui">📈 Big chart ↗</span> at the top of the Account value chart on Home, or <b>Open big chart</b> in a stock's details, to open a large candle chart in its own browser tab.</p>
   <ul>
     <li>Each candle shows one day (or 1 hour, or 5 minutes): the box runs from the opening to the closing price, green if it went up and red if it went down, and the thin line shows the high and low.</li>
     <li>For a stock you own, dashed lines show the safety stop and the profit target, and a dotted line shows the price paid. ▲ and ▼ mark the bot's buys and sales.</li>
@@ -175,7 +175,7 @@
   <h3 id="phone">Phone notifications</h3>
   <p>Get a notification on your phone when the bot buys or sells, when a real-money buy needs your OK, when something goes wrong (for example the bot missed a check or can't reach your broker), and a short summary after the market closes.</p>
   <ol>
-    <li>In <span class="ui">⚙ Settings → Phone notifications</span>, turn on <b>Send alerts to my phone</b>. The app makes up a short private name, for example <code>stocks-4827-1953</code>, and shows a QR code.</li>
+    <li>In <span class="ui">⚙ Settings → Alerts</span>, turn on <b>Send alerts to my phone</b>. The app makes up a short private name, for example <code>stocks-4827-1953</code>, and shows a QR code.</li>
     <li>Install the free <b>ntfy</b> app. <b>Android:</b> point your phone's camera at the QR code and tap the link; ntfy connects by itself. <b>iPhone:</b> in ntfy, tap <b>+</b> and type the private name.</li>
     <li>Press <b>Send a test</b>.</li>
   </ol>
@@ -203,10 +203,9 @@
     <tr><td><span class="ui">Check now</span></td><td>Runs a check right away instead of waiting for the next one.</td></tr>
     <tr><td><span class="ui">Start</span> / <span class="ui">Stop</span></td><td>Starts or stops the checks. Stopping never removes safety stops already placed. Stocks you own stay protected.</td></tr>
     <tr><td>Mode label (top right)</td><td>Always shows the current mode: "👀 Watch only: no orders" or "✅ Placing practice trades".</td></tr>
-    <tr><td><span class="ui">📘 Learn</span></td><td>Short lessons about stocks and trading.</td></tr>
-    <tr><td><span class="ui">? Help</span></td><td>The quick tour, this guide, and the lessons.</td></tr>
-    <tr><td><span class="ui">↻ Restart</span></td><td>Closes the app and opens it again by itself (about 10 seconds), then reloads the page. Use it after an update, or if something looks stuck. If the bot was running, it starts running again.</td></tr>
-    <tr><td><span class="ui">⚙ Settings</span></td><td>Limits, the watchlist, safety options, computer options, shut down and reset. See <a href="#settings">Settings explained</a>.</td></tr>
+    <tr><td><span class="ui">? Help</span></td><td>The quick tour, this guide, and the short lessons about stocks and trading.</td></tr>
+    <tr><td><span class="ui">↻ Restart</span> (Settings → More settings → Computer)</td><td>Closes the app and opens it again by itself (about 10 seconds), then reloads the page. Use it after an update, or if something looks stuck. If the bot was running, it starts running again.</td></tr>
+    <tr><td><span class="ui">⚙ Settings</span></td><td>The main limits and alerts up top; the watchlist, extra safety, AI reviewer, computer and display options, shut down and reset under <b>More settings</b>. See <a href="#settings">Settings explained</a>.</td></tr>
   </table>
 
   <h3 id="health">The health light ("All good")</h3>
@@ -334,6 +333,7 @@
 
 <section class="card" id="settings">
   <h2>Settings explained</h2>
+  <p>Settings opens with the essentials: the three main limits, and Alerts. Less-used limits (buys per day, one industry, bad days, stocks to skip) are under <b>More limits</b>. Everything else (stocks the bot looks at, extra safety, the AI reviewer, computer and display options, shut down and start over) is under <b>More settings</b> at the bottom. Click it once and it stays open next time.</p>
 
   <h3 id="limits">Limits</h3>
   <table>
@@ -382,7 +382,7 @@
   <details><summary>It lost money. Is something wrong?</summary><p>Probably not. Every strategy has losing trades. The bot keeps each loss to about 1% of the account and aims for wins two to three times bigger. Judge it over months and many trades, using the <a href="#report-card">Report card</a>.</p></details>
   <details><summary>Can I lose real money?</summary><p>No. It's an Alpaca paper (practice) account, and the bot refuses real-money keys.</p></details>
   <details><summary>What happens if my computer is off or asleep?</summary><p>The bot can't look for new buys, but your <b>safety stops and targets still work</b>, because they're held at Alpaca. When the computer wakes up, the bot carries on. The health light tells you if the computer was asleep.</p></details>
-  <details><summary>I closed the browser. Is the bot still running?</summary><p>Yes, it runs in the background. Double-click the desktop icon to see the dashboard again. To turn it off, use Settings → Shut down.</p></details>
+  <details><summary>I closed the browser. Is the bot still running?</summary><p>Yes, it runs in the background. Double-click the desktop icon to see the dashboard again. To turn it off, use Settings → More settings → Shut down.</p></details>
   <details><summary>Why am I behind the S&amp;P 500?</summary><p>Over days or weeks that's common: the bot isn't always invested, and the market sometimes rises fast. Compare over several months. The bot's goal is similar or better results with smaller drops.</p></details>
   <details><summary>Alpaca says my cash is much higher. Why?</summary><p>Alpaca's "Buying power" includes money it would lend you. The dashboard's <b>Cash</b> is your own money not in stocks. On Alpaca's site, "Your Portfolio" is the total account value, cash plus stocks.</p></details>
   <details><summary>What does "held" mean on Alpaca's site?</summary><p>A safety stop waiting together with its profit target. It's active. Alpaca labels it "held" because whichever of the two fills first cancels the other.</p></details>

@@ -272,6 +272,20 @@
   .toggle-row b{display:block;font-size:14px} .toggle-row small{color:var(--muted);font-size:13px}
   .toggle-row .switchwrap{border:0;padding:0;background:none;box-shadow:none}
   .drawer h3.section-title{margin:32px 0 4px;font-size:16px;padding-top:20px;border-top:1px solid var(--line)}
+  /* progressive disclosure: essentials first, the rest one click away */
+  .drawer details.more{margin:6px 0 14px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+  .drawer details.more>summary{cursor:pointer;list-style:none;padding:11px 0;font-weight:650;font-size:14px}
+  .drawer details.more>summary small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:1px}
+  .drawer details.advanced{margin-top:24px}
+  .drawer details.advanced>summary{cursor:pointer;list-style:none;display:block;padding:14px 16px;border-radius:12px;background:#f6f4ef;border:1px solid var(--line)}
+  .drawer details.advanced>summary b{display:block;font-size:16px}
+  .drawer details.advanced>summary small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+  .drawer details>summary::-webkit-details-marker{display:none}
+  .drawer details>summary::before{content:"▸";float:right;color:var(--muted);transition:transform .15s}
+  .drawer details[open]>summary::before{transform:rotate(90deg)}
+  .drawer details>summary:hover{border-color:#cfc9bf}
+  .drawer details>summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .drawer details.advanced[open]>summary{margin-bottom:-8px}
   .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .stylecard{text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
   .stylecard:hover{border-color:#cfc9bf}
@@ -530,7 +544,6 @@
     <div class="spacer"></div>
     <button class="healthpill" id="healthPill" hidden title="Is everything OK? Click for details"><i></i><span>All good</span></button>
     <span class="modepill" id="modePill" hidden></span>
-    <button class="iconbtn" id="openLearn" title="Short lessons about stocks and this bot">📘 Learn</button>
     <div class="helpwrap"><button class="iconbtn" id="helpBtn" aria-haspopup="true" aria-expanded="false" title="Tour, help guide and lessons">? Help</button>
       <div class="helpmenu" id="helpMenu" hidden>
         <button id="hmTour"><b>🧭 Quick tour</b><small>A 1-minute introduction</small></button>
@@ -540,7 +553,6 @@
         <a href="https://github.com/jasonwatson-tech/auto-stock-bot/issues/new" target="_blank" rel="noopener"><b>💬 Report a problem or suggest an idea</b><small>Opens GitHub (free account needed)</small></a>
         <div class="hmhint">Tip: click any <span class="ib" style="pointer-events:none">ⓘ</span> on the page to learn what it does.</div>
       </div></div>
-    <button class="iconbtn" id="restartBtn" title="Close and reopen Auto Stock Bot (for example after an update)">↻ Restart</button>
     <button class="iconbtn" id="openSettings">⚙ Settings</button>
   </header>
 
@@ -568,7 +580,6 @@
     </button>
     <button class="ib" data-tipkey="mode" aria-label="What does this switch do?">ⓘ</button>
     <div class="controls" data-tip="controls">
-      <a class="btn ghost" href="/chart" target="_blank" rel="noopener" id="chartBtn" title="Open a big price chart in its own tab" style="text-decoration:none">📈 Big chart</a>
       <button class="btn ghost" id="checkBtn" title="Run a check right away">Check now</button>
       <button class="btn go" id="toggleBtn">Start</button>
     </div>
@@ -612,7 +623,7 @@
       <div class="grid main">
         <div class="grid">
       <section class="card chart">
-        <h2 data-tip="chart">Account value <small>since the account started</small></h2>
+        <h2 data-tip="chart">Account value <small>since the account started</small><a class="seeall" href="/chart" target="_blank" rel="noopener" id="chartBtn" title="Open a big candle chart of any stock in its own tab">📈 Big chart ↗</a></h2>
         <div id="chart"></div>
       </section>
         </div>
@@ -756,15 +767,17 @@
     <input type="range" id="fPos" step="1">
   </div>
   <div class="field">
-    <label data-tip="s_day">Most new buys per day <output id="oDay"></output></label>
-    <input type="range" id="fDay" step="1">
-  </div>
-  <div class="field">
     <label data-tip="s_check">How often to check the market</label>
     <p>Your safety stops are watched by your broker every second either way. This only sets how often the bot looks for new buys.</p>
     <div class="seg" id="fCheck" role="radiogroup">
       <button data-v="15" role="radio">Every 15 min</button><button data-v="30" role="radio">Every 30 min</button><button data-v="60" role="radio">Every hour</button>
     </div>
+  </div>
+  <details class="more" id="moreLimits">
+    <summary>More limits <small>buys per day, one industry, bad days, stocks to skip</small></summary>
+  <div class="field">
+    <label data-tip="s_day">Most new buys per day <output id="oDay"></output></label>
+    <input type="range" id="fDay" step="1">
   </div>
   <div class="field">
     <label data-tip="s_sec">Most stocks from one industry <output id="oSec"></output></label>
@@ -782,35 +795,15 @@
     <input type="text" id="fBlack" placeholder="Type a ticker, e.g. NVDA, and press Enter">
     <div class="chips" id="chips"></div>
   </div>
+  </details>
   <div style="display:flex;gap:10px">
     <button class="btn go" id="saveSettings">Save limits</button>
     <button class="btn ghost" id="closeSettings">Close</button>
   </div>
 
-  <h3 class="section-title" data-tip="s_computer">Computer &amp; alerts</h3>
-  <p style="color:var(--muted);margin:0 0 6px;font-size:13px">These change right away.</p>
+  <h3 class="section-title" data-tip="s_phone">Alerts</h3>
   <div class="toggle-row"><div><b>Pop-up alerts</b><small>A Windows notification when the bot buys or sells, or a stock needs a safety stop. Keep this page open; it can be minimized.</small></div>
     <button class="switchwrap" id="tAlerts" role="switch" aria-checked="false"><span class="switch"></span></button></div>
-  <div class="toggle-row"><div><b>Keep the computer awake</b><small>While the bot is running, Windows won't go to sleep, so the bot keeps checking. The screen can still turn off.</small><small id="awakeNote" style="display:block"></small></div>
-    <button class="switchwrap" id="tAwake" role="switch" aria-checked="false"><span class="switch"></span></button></div>
-  <div class="toggle-row"><div><b>Start when I turn on the computer</b><small>Opens quietly in the background when you sign in to Windows, and keeps going if it was running before.</small></div>
-    <button class="switchwrap" id="tStartup" role="switch" aria-checked="false"><span class="switch"></span></button></div>
-  <h3 class="section-title" data-tip="s_watch">Stocks the bot looks at</h3>
-  <p style="color:var(--muted);margin:0;font-size:13px" id="wlNote"></p>
-  <div class="wl" id="wl"></div>
-  <div style="display:flex;gap:8px;margin-top:10px">
-    <input type="text" id="wlAdd" placeholder="Add a ticker, e.g. NKE" style="flex:1">
-    <button class="btn ghost" id="wlCheck" style="padding:8px 14px;font-size:14px">Check</button>
-  </div>
-  <div class="check" id="wlResult"></div>
-  <button class="notebtn" id="wlReset" style="margin:10px 0 0">Reset to the original list</button>
-
-  <h3 class="section-title" data-tip="s_extra">Extra safety</h3>
-  <div class="toggle-row"><div><b>Skip stocks with earnings coming up</b><small>Companies report earnings every 3 months, and the price can jump straight past the safety stop. The bot checks Nasdaq's earnings calendar and won't buy a stock within 5 days of its report.</small><small id="earnNote" style="display:block"></small></div>
-    <button class="switchwrap" id="tEarn" role="switch" aria-checked="true"><span class="switch"></span></button></div>
-  <div class="toggle-row"><div><b>Lock in gains</b><small>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid, so a winner can't turn into a loser. The stop only ever moves up.</small></div>
-    <button class="switchwrap" id="tLock" role="switch" aria-checked="false"><span class="switch"></span></button></div>
-  <h3 class="section-title" data-tip="s_phone">Phone notifications</h3>
   <div class="toggle-row"><div><b>Send alerts to my phone</b><small id="phoneNote">Get a notification when the bot buys or sells, needs your OK, or has a problem, plus a short end-of-day summary. Uses the free ntfy app.</small></div>
     <button class="switchwrap" id="tPhone" role="switch" aria-checked="false"><span class="switch"></span></button></div>
   <div id="phoneSetup" hidden>
@@ -843,6 +836,24 @@
     <p class="err-text" id="phoneErr" style="min-height:0"></p>
   </div>
 
+
+  <details class="advanced" id="advSettings">
+    <summary><b>More settings</b><small>Stocks the bot looks at · extra safety · AI reviewer · computer · display · shut down or start over</small></summary>
+  <h3 class="section-title" data-tip="s_watch">Stocks the bot looks at</h3>
+  <p style="color:var(--muted);margin:0;font-size:13px" id="wlNote"></p>
+  <div class="wl" id="wl"></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <input type="text" id="wlAdd" placeholder="Add a ticker, e.g. NKE" style="flex:1">
+    <button class="btn ghost" id="wlCheck" style="padding:8px 14px;font-size:14px">Check</button>
+  </div>
+  <div class="check" id="wlResult"></div>
+  <button class="notebtn" id="wlReset" style="margin:10px 0 0">Reset to the original list</button>
+
+  <h3 class="section-title" data-tip="s_extra">Extra safety</h3>
+  <div class="toggle-row"><div><b>Skip stocks with earnings coming up</b><small>Companies report earnings every 3 months, and the price can jump straight past the safety stop. The bot checks Nasdaq's earnings calendar and won't buy a stock within 5 days of its report.</small><small id="earnNote" style="display:block"></small></div>
+    <button class="switchwrap" id="tEarn" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Lock in gains</b><small>Once a stock has risen by as much as it risked, its safety stop moves up to the price you paid, so a winner can't turn into a loser. The stop only ever moves up.</small></div>
+    <button class="switchwrap" id="tLock" role="switch" aria-checked="false"><span class="switch"></span></button></div>
   <h3 class="section-title" data-tip="s_ai">AI reviewer</h3>
   <p style="margin:0 0 8px;color:var(--muted);font-size:14px">Before each buy, Claude (Anthropic's AI) reads the stock's latest news and earnings date and says whether anything makes the trade unwise. It can only <b>stop</b> a buy the rules chose. It never adds trades or changes sizes or stops.</p>
   <div class="seg" id="aiMode" role="radiogroup" style="margin-bottom:10px">
@@ -858,15 +869,24 @@
   <p style="font-size:13px;color:var(--muted);margin:8px 0 0" id="aiKeyNote"></p>
   <p class="err-text" id="aiErr" style="min-height:0"></p>
 
+  <h3 class="section-title" data-tip="s_computer">Computer</h3>
+  <p style="color:var(--muted);margin:0 0 6px;font-size:13px">These change right away.</p>
+  <div class="toggle-row"><div><b>Keep the computer awake</b><small>While the bot is running, Windows won't go to sleep, so the bot keeps checking. The screen can still turn off.</small><small id="awakeNote" style="display:block"></small></div>
+    <button class="switchwrap" id="tAwake" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row"><div><b>Start when I turn on the computer</b><small>Opens quietly in the background when you sign in to Windows, and keeps going if it was running before.</small></div>
+    <button class="switchwrap" id="tStartup" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row" ><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
+    <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
+
+  <div class="toggle-row" style="border-bottom:0"><div><b>Restart Auto Stock Bot</b><small>Closes the app and opens it again by itself, in about 10 seconds. Use it after an update, or if something looks stuck.</small></div>
+    <button class="btn ghost" id="restartBtn" style="padding:8px 14px;font-size:14px">↻ Restart</button></div>
+
   <h3 class="section-title" data-tip="s_display">Display</h3>
   <div class="toggle-row" style="align-items:flex-start"><div><b>Screen motion</b><small id="motionNote"></small></div>
     <div class="seg" id="fMotion" role="radiogroup" aria-label="Screen motion"><button type="button" data-m="calm" role="radio">Calm</button><button type="button" data-m="balanced" role="radio">Balanced</button><button type="button" data-m="lively" role="radio">Lively</button></div></div>
   <div class="toggle-row"><div><b>Color-blind friendly colors</b><small>Blue for gains and orange for losses, instead of green and red. Gains and losses always show ▲ or ▼ too.</small></div>
     <button class="switchwrap" id="tCb" role="switch" aria-checked="false"><span class="switch"></span></button></div>
 
-  <h3 class="section-title">Shortcut</h3>
-  <div class="toggle-row" style="border-bottom:0"><div><b>Desktop shortcut</b><small id="deskNote">Put an icon on your desktop to open the bot.</small></div>
-    <button class="btn ghost" id="deskBtn" style="padding:8px 14px;font-size:14px">Add to desktop</button></div>
 
   <h3 class="section-title danger-title">Danger zone</h3>
   <p style="margin:-4px 0 6px;color:var(--muted);font-size:13px">These can't be undone, so each one asks first.</p>
@@ -877,6 +897,7 @@
   <h3 class="section-title" data-tip="s_reset">Start over</h3>
   <div class="toggle-row" style="border-bottom:0"><div><b>Reset the practice account</b><small>Wipe the slate clean: new practice money, no stocks, no history. Handy after experimenting.</small></div>
     <button class="btn stop" id="resetBtn" style="padding:8px 14px;font-size:14px">Reset…</button></div>
+  </details>
   <p style="color:var(--muted);font-size:12px;margin-top:24px" id="versionNote"></p>
 </aside>
 
@@ -1619,7 +1640,7 @@ const LESSONS = [
   ["Lock in gains", `<p>When this option is on and a stock rises by as much as it risked, the bot moves its safety stop up to the price you paid. From then on the trade can't turn into a loss (except for an overnight gap). The stop only ever moves up, never down.</p>`],
 ];
 $("lessons").innerHTML = LESSONS.map(([t, b]) => `<details class="lesson"><summary>${t}</summary><div>${b}</div></details>`).join("");
-$("openLearn").onclick = () => { $("learn").classList.add("open"); $("scrim").classList.add("open"); };
+function openLearn(){ $("learn").classList.add("open"); $("scrim").classList.add("open"); }
 $("learnClose").onclick = () => { $("learn").classList.remove("open"); $("scrim").classList.remove("open"); };
 
 // ---------- stock details ----------
@@ -1780,7 +1801,7 @@ $("restartBtn").onclick = () => confirmBox("Restart Auto Stock Bot?",
     try { await post("/api/restart"); }
     catch (e) {
       if (/unknown action/i.test(e.message))  // an older copy is running that doesn't have the button yet
-        throw new Error("The copy that's running now is older than this button. Restart it the old way just this once: Settings → Shut down, then double-click the Auto Stock Bot icon on your desktop. After that, this button works.");
+        throw new Error("The copy that's running now is older than this button. Restart it the old way just this once: Settings → More settings → Shut down, then double-click the Auto Stock Bot icon on your desktop. After that, this button works.");
       throw e;
     }
     quitting = true;
@@ -1875,7 +1896,7 @@ const TIPS = {
   activity:  {t:"What the bot is doing", x:"Every check, buy and sale explained in plain English, newest first. \"Nothing worth buying\" is normal: it waits for good setups.", h:"activity"},
   health:    {t:"Health check", x:"Checks the connection to your broker, that every stock has a safety stop, that the bot is checking on time, and more.", h:"health"},
   fixstop:   {t:"Missing safety stop", x:"This adds a safety stop and profit target to a stock that has none. Nothing is placed until you confirm.", h:"safety-stop-fix"},
-  settings:  {t:"Settings", x:"Limits the bot always keeps, the stocks it looks at, and computer options. Press Save limits after changing the sliders.", h:"settings"},
+  settings:  {t:"Settings", x:"The main limits and alerts are at the top. Everything else (the stocks it looks at, extra safety, the AI reviewer, computer and display options) is under More settings. Press Save limits after changing the sliders.", h:"settings"},
   s_risk:    {t:"Risk per trade", x:"The most one trade can lose if its safety stop is hit. At 1% on a $100,000 account, that's about $1,000.", h:"limits"},
   s_pos:     {t:"Most stocks owned at once", x:"Fewer stocks means less to watch; more spreads the risk. Waiting buy orders count too.", h:"limits"},
   s_day:     {t:"Most new buys per day", x:"Stops the bot from buying too much in a single day.", h:"limits"},
@@ -1883,7 +1904,7 @@ const TIPS = {
   s_sec:     {t:"Most from one industry", x:"Stocks in the same industry tend to rise and fall together, so this spreads the risk.", h:"limits"},
   s_loss:    {t:"Stop buying after a bad day", x:"If the account falls this much in one day, no new buys until tomorrow.", h:"limits"},
   s_skip:    {t:"Skip these stocks", x:"Tickers the bot should leave alone, for example just before an earnings report.", h:"limits"},
-  s_computer:{t:"Computer & alerts", x:"Pop-up alerts, keeping Windows awake while the bot runs, and starting the bot with Windows.", h:"computer"},
+  s_computer:{t:"Computer", x:"Keeping Windows awake while the bot runs, starting the bot with Windows, a desktop shortcut, and Restart.", h:"computer"},
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
@@ -1891,7 +1912,7 @@ const TIPS = {
   ask:       {t:"Ask Claude", x:"Ask anything about your bot: why it bought or sold, why it's waiting, how you're doing. Claude reads only your bot's own records and can't change anything. The ✦ Explain buttons ask about one trade, stock or the market weather.", h:"ask-claude"},
   ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
   s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
-  s_phone:   {t:"Phone notifications", x:"Uses the free ntfy app. You subscribe to a private name the app made up for you; the bot sends short messages to it. No account or phone number needed.", h:"phone"},
+  s_phone:   {t:"Alerts", x:"Pop-up alerts on this computer, and phone alerts through the free ntfy app. You subscribe to a private name the app made up for you; the bot sends short messages to it. No account or phone number needed.", h:"phone"},
   s_real:    {t:"Real money", x:"Only in a copy where real money is allowed. The bot can lose real money, so it has its own limits: a dollar cap on what it may use, a daily loss stop, smaller risk per trade, and (on by default) asking you before each buy. It only touches stocks it buys itself.", h:"real-money"},
   s_reset:   {t:"Start over", x:"Walks you through resetting your practice account on Alpaca's website and connecting the new keys.", h:"reset"},
 };
@@ -1949,7 +1970,7 @@ tipify();
 // help menu
 $("helpBtn").onclick = () => { const m = $("helpMenu"); m.hidden = !m.hidden; $("helpBtn").setAttribute("aria-expanded", String(!m.hidden)); };
 $("hmTour").onclick = () => { $("helpMenu").hidden = true; openTour(); };
-$("hmLearn").onclick = () => { $("helpMenu").hidden = true; $("openLearn").click(); };
+$("hmLearn").onclick = () => { $("helpMenu").hidden = true; openLearn(); };
 function showTipHint(){
   if (document.querySelector(".tiphint")) return;
   const d = document.createElement("div"); d.className = "tiphint";
@@ -2091,10 +2112,15 @@ document.addEventListener("click", e => {
 window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
 showView(location.hash.slice(1) || prefGet("asb_view") || "home");
 $("navSettings").onclick = e => { e.preventDefault(); $("openSettings").click(); };
-$("learn2").onclick = () => $("openLearn").click();
+$("learn2").onclick = openLearn;
 $("tour2").onclick = () => openTour();
 document.addEventListener("click", e => { const b = e.target.closest("[data-opensettings]"); if (!b) return;
-  $("openSettings").click(); setTimeout(() => { const t = document.querySelector(`[data-tip="${b.dataset.opensettings}"]`); t && t.scrollIntoView({block: "start"}); }, 250); });
+  $("openSettings").click(); const t = document.querySelector(`#drawer [data-tip="${b.dataset.opensettings}"]`);
+  const grp = t && t.closest("details"); if (grp) grp.open = true;
+  setTimeout(() => { t && t.scrollIntoView({block: "start"}); }, 250); });
+// remember whether "More settings" was left open, so people who use it often don't have to open it each time
+try { if (localStorage.getItem("asb_moresettings") === "1") $("advSettings").open = true; } catch (e) {}
+$("advSettings").addEventListener("toggle", () => { try { localStorage.setItem("asb_moresettings", $("advSettings").open ? "1" : "0"); } catch (e) {} });
 $("emergencyBtn").onclick = () => $("sellAllBtn").onclick();
 function renderHome(){
   const ps = S.positions || [];

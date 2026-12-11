@@ -143,9 +143,13 @@ How to answer:
 
 APP_GUIDE = """APP GUIDE (what really exists in Auto Stock Bot):
 - Top of the dashboard: Start / Stop the bot; "Place practice trades" switch (off = Watch only, no orders);
-  Check now (runs a check right away); 📈 Big chart (candle chart of any stock in a new tab).
+  Check now (runs a check right away). 📈 Big chart (candle chart of any stock in a new tab) is a link at the top
+  of the Account value chart on Home.
+- Settings: limits (risk per trade, most stocks owned, how often to check; "More limits" holds buys per day,
+  one industry, bad days, stocks to skip) and Alerts (pop-up, phone) are at the top. Everything else is under
+  "More settings": stocks the bot looks at, extra safety, AI reviewer, computer (incl. ↻ Restart), display, shut down, start over.
 - There is NO buy button. The bot buys only stocks on its watchlist, only when its rules say so.
-  To have the bot consider a stock: Settings → "Stocks the bot looks at" → type the ticker → Check → add it.
+  To have the bot consider a stock: Settings → More settings → "Stocks the bot looks at" → type the ticker → Check → add it.
   To buy a stock yourself: use your broker's own app or website. It then shows under "What you own";
   without a safety stop, the app warns about it and offers an "Add safety stop" button (practice accounts).
 - "What you own": each stock with its stop-to-target bar, Sell now, ✦ Explain and notes. "Sell everything" cancels all orders and sells every stock (in a real account, only the bot's).
