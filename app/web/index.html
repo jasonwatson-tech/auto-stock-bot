@@ -456,7 +456,7 @@
   html:not(.calm) .btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
 
   /* ---------- live ticker (on every tab) ---------- */
-  .ticker{position:sticky;top:0;z-index:40;display:flex;align-items:stretch;height:42px;margin:-8px 0 16px;border-radius:13px;background:#141a26;color:#e9ecf2;box-shadow:0 6px 20px rgba(20,26,38,.18);overflow:hidden;font-size:13.5px}
+  #ticker{position:sticky;top:0;z-index:9;display:flex;align-items:stretch;height:42px;margin:-8px 0 16px;border-radius:13px;background:#141a26;color:#e9ecf2;box-shadow:0 6px 20px rgba(20,26,38,.18);overflow:hidden;font-size:13.5px}
   .tk-state{flex:none;display:flex;align-items:center;gap:9px;padding:0 14px 0 13px;background:#1c2433;border:0;color:inherit;font:inherit;cursor:pointer;position:relative;z-index:2;box-shadow:12px 0 18px -6px #141a26}
   .tk-state b{font-size:11.5px;letter-spacing:.12em}
   .tk-state small{color:#9aa3b5;font-size:12.5px;white-space:nowrap}
@@ -496,7 +496,7 @@
   .tk-hot.halt{background:#3a3220;color:#f8d28a}
   html:not(.calm) .tk-hot.on{animation:hotin .6s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes hotin{from{transform:translateX(100%)}to{transform:none}}
-  @media (max-width:640px){.tk-state small{display:none}.ticker{border-radius:10px}}
+  @media (max-width:640px){.tk-state small{display:none}#ticker{border-radius:10px}}
 
   /* Balanced: motion that reports what's happening stays; looping glows, flickers and wiggles go */
   html.balanced .view.enter > *,html.balanced .view.enter .grid > .card,html.balanced .view.enter .stats > .card{animation-duration:.35s;animation-delay:calc(var(--i,0) * 40ms)}
