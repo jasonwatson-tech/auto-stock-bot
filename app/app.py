@@ -950,7 +950,10 @@ class Engine:
         plan = self.sell_preview(symbol)
         b = self.broker
         # the safety stop and target are holding the shares; cancel them first
-        for o in sorted(b.orders("open"), key=lambda o: o.status == "held"):
+        open_orders = [o for o in b.orders("open") if o.symbol == symbol]
+        stop = next((o.stop_price for o in open_orders if o.side == "sell" and o.stop_price), None)
+        target = next((o.limit_price for o in open_orders if o.side == "sell" and o.limit_price and not o.stop_price), None)
+        for o in sorted(open_orders, key=lambda o: o.status == "held"):
             if o.symbol == symbol:
                 try:
                     b.cancel(o.id)
@@ -966,12 +969,18 @@ class Engine:
             time.sleep(1.5)
             order = b.close_position(symbol)
         if not isinstance(b, DemoBroker):
+            legs = " and ".join(x for x in (f"safety stop ${stop:,.2f}" if stop else "", f"target ${target:,.2f}" if target else "") if x)
             bot.write_trade_log({"time_central": datetime.now(bot.TZ).strftime("%Y-%m-%d %H:%M"), "action": "SELL now (you)",
                                  "symbol": symbol, "shares": int(plan["qty"]), "entry_limit": f"{plan['price']:.2f}",
-                                 "order_id": order.id, "reason": "you pressed Sell now in the dashboard"})
+                                 "stop": f"{stop:.2f}" if stop else "", "target": f"{target:.2f}" if target else "",
+                                 "order_id": order.id, "reason": "you pressed Sell now in the dashboard"
+                                 + (f"; its {legs} were cancelled first so the shares could be sold" if legs else "")})
         when = "now" if plan["market_open"] else "when the market opens"
-        self.add("cancel", f"You sold {symbol}", f"Selling all {plan['qty']:.0f} shares at the market price {when} "
-                 f"(about ${plan['value']:,.0f}, {'+' if plan['pl'] >= 0 else '-'}${abs(plan['pl']):,.0f} vs what you paid).", symbol)
+        self.add("sell-win" if plan["pl"] >= 0 else "sell-loss", f"You sold {symbol}",
+                 f"Selling all {plan['qty']:.0f} shares at the market price {when} "
+                 f"(about ${plan['value']:,.0f}, {'+' if plan['pl'] >= 0 else '-'}${abs(plan['pl']):,.0f} vs what you paid). "
+                 "Its safety stop and target were cancelled as part of the sale, so your broker's order list shows them as "
+                 "\"canceled\" next to the sell.", symbol)
         self.invalidate()
         return plan
 

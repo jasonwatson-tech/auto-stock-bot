@@ -160,6 +160,8 @@
   tr:last-child td{border-bottom:0}
   .pill{display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
   .pill.buy{background:var(--green-soft);color:var(--green)} .pill.cancel{background:var(--amber-soft);color:var(--amber)}
+  .pill.sell{background:var(--blue-soft,#e6eefb);color:var(--blue,#2f5fb3)} .pill.move{background:#efede8;color:#5b6170}
+  .legs-note{color:var(--muted);font-size:12px}
 
   .alert{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:500}
   .alert.err{background:var(--red-soft);color:var(--red)}
@@ -1251,15 +1253,27 @@ function renderWaiting(ws){
       <td class="num">${money(w.stop,2)}</td><td class="num">${money(w.target,2)}</td><td>${w.submitted ? ago(w.submitted) : ""}</td></tr>`).join("") + `</table>`;
 }
 
+// what each trade-log action is, in plain words (only an unfilled buy the bot gave up on is "Cancelled")
+function tradeKind(a){
+  a = (a || "").toUpperCase();
+  if (a.startsWith("BUY")) return ["buy", "Buy"];
+  if (a.startsWith("SELL")) return ["sell", "Sell"];
+  if (a.startsWith("MOVE")) return ["move", "Stop raised"];
+  if (a.startsWith("ADD")) return ["move", "Protected"];
+  return ["cancel", "Cancelled"];
+}
+
 function renderTrades(ts){
   const el = $("trades");
   if (!ts.length) { el.innerHTML = `<div class="empty">No orders yet. Every order the bot places is listed here, with the reason.</div>`; return; }
   el.innerHTML = `<table><tr><th>When</th><th></th><th>Stock</th><th>Shares</th><th>Price</th><th>Stop / Target</th><th>Risk</th></tr>` +
     ts.slice(0, 25).map(t => {
-      const buy = t.action.startsWith("BUY");
-      return `<tr title="${esc(t.reason)}"><td>${esc(t.time_central)}</td><td><span class="pill ${buy?"buy":"cancel"}">${buy?"Buy":"Cancelled"}</span></td>
+      const [cls, label] = tradeKind(t.action);
+      const sell = cls === "sell";
+      const legs = t.stop || t.target ? (t.stop ? money(+t.stop,2) : "–") + " / " + (t.target ? money(+t.target,2) : "–") : "";
+      return `<tr title="${esc(t.reason)}"><td>${esc(t.time_central)}</td><td><span class="pill ${cls}">${label}</span></td>
       <td>${tk(t.symbol)}</td><td class="num">${esc(t.shares)}</td><td class="num">${t.entry_limit ? money(+t.entry_limit,2) : ""}</td>
-      <td class="num">${t.stop ? money(+t.stop,2) + " / " + money(+t.target,2) : ""}</td><td class="num">${t.dollars_at_risk ? money(+t.dollars_at_risk) + " (" + t.risk_pct_of_account + "%)" : ""}</td></tr>`;
+      <td class="num">${sell && legs ? `<s>${legs}</s> <span class="legs-note">cancelled for this sale</span>` : sell ? `<span class="legs-note">cancelled for this sale</span>` : legs}</td><td class="num">${t.dollars_at_risk ? money(+t.dollars_at_risk) + " (" + t.risk_pct_of_account + "%)" : ""}</td></tr>`;
     }).join("") + `</table><p style="color:var(--muted);font-size:13px;margin:10px 0 0">Hover over a row to see why. The full list is in trade_log.csv. Sales are under Finished trades.</p>`;
 }
 
