@@ -231,6 +231,7 @@ def test_sell_now_and_sell_everything(tmp_path, monkeypatch):
     assert p["qty"] == 120 and p["pl"] == round((183.70 - 185.0) * 120, 2)
     e.sell_now("XLV")
     assert e.activity[0]["title"] == "You sold XLV"
+    assert e.activity[0]["kind"] in ("sell-win", "sell-loss") and "cancelled as part of the sale" in e.activity[0]["detail"]
     with pytest.raises(ValueError):
         e.sell_preview("ZZZ")
     e.running = True
