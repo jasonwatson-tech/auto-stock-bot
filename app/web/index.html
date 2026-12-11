@@ -16,6 +16,7 @@
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   .num{font-variant-numeric:tabular-nums}
   .wrap{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+  [hidden]{display:none!important}
   .layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start}
   .sidenav{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
   .sidenav a{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:11px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
@@ -951,7 +952,7 @@ function render(){
   $("alerts").innerHTML = alerts;
   $("alerts").querySelectorAll("[data-tour]").forEach(b => b.onclick = () => b.dataset.tour === "1" ? openTour() : endTour());
   const mb = S.broker && S.broker.real ? "" : S.demo ? `<div class="moneybar demo"><b>DEMO</b><span>Everything here is made up. Nothing is connected to a broker.</span></div>`
-    : S.connected ? `<div class="moneybar"><b>PRACTICE MONEY</b><span>Pretend dollars in a ${esc(bname)} practice account. Prices are real; nothing here can lose real money.</span></div>` : "";
+    : S.connected ? `<div class="moneybar"><b>PRACTICE MONEY</b><span>Pretend dollars in your ${esc(bname)} practice account. Prices are real; nothing here can lose real money.</span></div>` : "";
   if ($("moneyBanner").innerHTML !== mb) $("moneyBanner").innerHTML = mb;
   document.querySelectorAll("[data-fix]").forEach(b => b.onclick = () => openFix(b.dataset.fix));
 
