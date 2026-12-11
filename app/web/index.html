@@ -417,7 +417,7 @@
   .confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:69;border-radius:2px;pointer-events:none;animation:fall var(--d) cubic-bezier(.3,.6,.5,1) forwards}
   @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
 
-  /* ---------- motion layer (off in Calm screen and with the system "reduce motion" setting) ---------- */
+  /* ---------- motion layer (Calm turns it all off; Balanced tones it down; Lively is everything) ---------- */
   html:not(.calm) .view.enter > *,html:not(.calm) .view.enter .grid > .card,html:not(.calm) .view.enter .stats > .card{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
   @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   html:not(.calm) .view.enter .rowin{animation:rowin .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(200ms + var(--r,0) * 35ms)}
@@ -496,6 +496,22 @@
   html:not(.calm) .tk-hot.on{animation:hotin .6s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes hotin{from{transform:translateX(100%)}to{transform:none}}
   @media (max-width:640px){.tk-state small{display:none}.ticker{border-radius:10px}}
+
+  /* Balanced: motion that reports what's happening stays; looping glows, flickers and wiggles go */
+  html.balanced .view.enter > *,html.balanced .view.enter .grid > .card,html.balanced .view.enter .stats > .card{animation-duration:.35s;animation-delay:calc(var(--i,0) * 40ms)}
+  html.balanced .view.enter .rowin{animation:none}
+  html.balanced .sidenav a:hover span[aria-hidden],html.balanced .sidenav a.on span[aria-hidden]{transform:none}
+  html.balanced .weather .wi{animation:none}
+  html.balanced .chart .ch-ring{animation-duration:4.5s}
+  html.balanced .tk-item.g-buy,html.balanced .chip-live.g-buy{animation:none}
+  html.balanced .chips-live.reveal .chip-live.g-buy{animation:popin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * 28ms)}
+  html.balanced .chips-live.idle .chip-live::after{animation:none;display:none}
+  html.balanced .ticker.scanning .tk-item{animation:none}
+  html.balanced .ticker.scanning .tk-view::after{animation-duration:2.6s;opacity:.7}
+  html.balanced .ticker.live .tk-lamp::after{animation-duration:2.6s}
+  html.balanced .ticker.scanning .tk-lamp::after{animation-duration:1.2s}
+  html.balanced .ticker.fresh .tk-item{animation:fadein .5s ease-out both;animation-delay:0s}
+  html.balanced .btn:hover{transform:none}
   @media (prefers-reduced-motion:reduce){
     .radar i,.chip-live,.chip-live::after,.feed li.new,.feed li.new .ic,.celebrate,.celebrate .big,.track .now,.flash-up,.flash-down,.dot.busy::after{animation:none!important;transition:none!important}
     .confetti{display:none}
@@ -842,8 +858,8 @@
   <p class="err-text" id="aiErr" style="min-height:0"></p>
 
   <h3 class="section-title" data-tip="s_display">Display</h3>
-  <div class="toggle-row"><div><b>Calm screen</b><small>Turns off moving numbers, sliding cards, the drawing chart and the live pulse. Handy if the motion feels distracting or makes you want to react to every small move.</small></div>
-    <button class="switchwrap" id="tCalm" role="switch" aria-checked="false"><span class="switch"></span></button></div>
+  <div class="toggle-row" style="align-items:flex-start"><div><b>Screen motion</b><small id="motionNote"></small></div>
+    <div class="seg" id="fMotion" role="radiogroup" aria-label="Screen motion"><button type="button" data-m="calm" role="radio">Calm</button><button type="button" data-m="balanced" role="radio">Balanced</button><button type="button" data-m="lively" role="radio">Lively</button></div></div>
   <div class="toggle-row"><div><b>Color-blind friendly colors</b><small>Blue for gains and orange for losses, instead of green and red. Gains and losses always show ▲ or ▼ too.</small></div>
     <button class="switchwrap" id="tCb" role="switch" aria-checked="false"><span class="switch"></span></button></div>
 
@@ -1340,8 +1356,13 @@ function renderStyles(){
 
 // ---------- action & animation ----------
 const prefGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
-let calm = matchMedia("(prefers-reduced-motion: reduce)").matches || prefGet("asb_motion") === "off";   // motion on unless turned off
-document.documentElement.classList.toggle("calm", calm);
+// Screen motion: calm (nothing moves), balanced (default: motion that shows what the bot is doing), lively (everything, exaggerated)
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let motion = REDUCE ? "calm" : (["calm", "balanced", "lively"].includes(prefGet("asb_motion_level")) ? prefGet("asb_motion_level") : prefGet("asb_motion") === "off" ? "calm" : "balanced");
+let calm = motion === "calm", lively = motion === "lively";
+function applyMotion(){ calm = motion === "calm"; lively = motion === "lively";
+  ["calm", "balanced", "lively"].forEach(m => document.documentElement.classList.toggle(m, motion === m)); }
+applyMotion();
 document.documentElement.classList.toggle("cb", prefGet("asb_cb") === "on");
 const NUMFMT = {};
 function countFrom(el, a, b, fmt, dur){
@@ -1865,7 +1886,7 @@ const TIPS = {
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
-  s_display: {t:"Display", x:"How the dashboard looks on this computer: calm screen (no moving numbers) and color-blind friendly colors.", h:"display"},
+  s_display: {t:"Display", x:"How the dashboard looks on this computer: how much the screen moves (Calm, Balanced or Lively) and color-blind friendly colors.", h:"display"},
   ask:       {t:"Ask Claude", x:"Ask anything about your bot: why it bought or sold, why it's waiting, how you're doing. Claude reads only your bot's own records and can't change anything. The ✦ Explain buttons ask about one trade, stock or the market weather.", h:"ask-claude"},
   ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
   s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
@@ -2178,8 +2199,14 @@ function renderPhoneAI(){
     <div><b>${esc(x.symbol)}</b> <small>${new Date(x.time).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}${x.watch_only ? " · watch only" : ""}</small><br>${esc(x.verdict === "block" ? x.reason : (x.explain || x.reason))}</div></li>`).join("");
 }
 function setPref(k, on){ try { localStorage.setItem(k, on ? "on" : "off"); } catch {} }
-function syncDisplay(){ $("tCalm").setAttribute("aria-checked", calm); $("tCb").setAttribute("aria-checked", document.documentElement.classList.contains("cb")); }
-$("tCalm").onclick = () => { calm = !calm; setPref("asb_motion", !calm); document.documentElement.classList.toggle("calm", calm); syncDisplay(); };
+const MOTION_NOTES = {
+  calm: "Nothing moves: numbers change in place and the ticker stands still. Good if motion distracts you or tempts you to react to every small move.",
+  balanced: "Recommended. The ticker drifts slowly and speeds up only while the bot checks the market; cards and charts ease in once. Numbers don't keep rolling.",
+  lively: "Everything moves: a fast ticker, numbers that count up on every tab, flickering scans and glowing picks."};
+function syncDisplay(){
+  document.querySelectorAll("#fMotion [data-m]").forEach(b => { const on = b.dataset.m === motion; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
+  $("motionNote").textContent = MOTION_NOTES[motion] + (REDUCE ? " Your computer is set to reduce motion, so the app starts on Calm." : ""); $("tCb").setAttribute("aria-checked", document.documentElement.classList.contains("cb")); }
+document.querySelectorAll("#fMotion [data-m]").forEach(b => b.onclick = () => { motion = b.dataset.m; try { localStorage.setItem("asb_motion_level", motion); } catch {} applyMotion(); syncDisplay(); document.dispatchEvent(new Event("motionchange")); });
 $("tCb").onclick = () => { const on = !document.documentElement.classList.contains("cb"); setPref("asb_cb", on); document.documentElement.classList.toggle("cb", on); syncDisplay(); if (S) render(); };
 syncDisplay();
 $("tPhone").onclick = () => post("/api/phone/setup", {on: !(S.phone && S.phone.on)}).catch(e => alert(e.message));
@@ -2362,13 +2389,13 @@ async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 
     view.querySelectorAll("tr, .feed li, .pos, .hm-row").forEach((r, n) => { r.classList.add("rowin"); r.style.setProperty("--r", Math.min(n, 18)); });
     view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
     clearTimeout(view._t); view._t = setTimeout(() => { view.classList.remove("enter"); view.querySelectorAll(".rowin").forEach(r => r.classList.remove("rowin")); }, 1800);
-    view.querySelectorAll(".value.num[id]").forEach(el => { const f = NUMFMT[el.id], v2 = +el.dataset.v; if (f && v2) countFrom(el, 0, v2, f, 1000); });
+    if (lively) view.querySelectorAll(".value.num[id]").forEach(el => { const f = NUMFMT[el.id], v2 = +el.dataset.v; if (f && v2) countFrom(el, 0, v2, f, 1000); });
     view.querySelectorAll(".hm-bar i, .track .now, .meter i").forEach(el => {
       const prop = el.closest(".meter") ? "width" : "left", target = el.style[prop]; if (!target) return;
       el.style.transition = "none"; el.style[prop] = "0%"; void el.offsetWidth; el.style.transition = "";
       requestAnimationFrame(() => el.style[prop] = target);
     });
-    if (v === "home") { drawChart = true; applyChart(); }
+    if (v === "home" && lively) { drawChart = true; applyChart(); }
   }
   function applyChart(){
     if (!drawChart || RM()) return;
@@ -2429,7 +2456,7 @@ async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 
       sub = `Watching ${list.length}` + (left === null ? "" : left > 3600 ? ` · next look ${until(S.next_check)}` : ` · next look ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`) + (open ? "" : " · market closed");
     } else sub = S.connected ? "Press Start to set it to work" : "Not connected";
     $("tkSub").textContent = sub;
-    target = mode === "scanning" ? 170 : mode === "live" ? 46 : 14;
+    target = lively ? (mode === "scanning" ? 170 : mode === "live" ? 46 : 14) : (mode === "scanning" ? 70 : mode === "live" ? 24 : 7);
   }
   function renderTicker(){
     if (!S) return;
@@ -2464,7 +2491,7 @@ async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (!calm && half) {
       const goal = hover ? 0 : target;
-      v += (goal - v) * Math.min(1, dt * 2.2);     // ease toward the target speed: the machine "revs" up and settles
+      v += (goal - v) * Math.min(1, dt * (lively ? 2.2 : 0.9));     // ease toward the target speed: the machine "revs" up and settles
       x -= v * dt; if (-x >= half) x += half;
       track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
     } else if (calm) track.style.transform = "";
@@ -2473,7 +2500,7 @@ async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 
   requestAnimationFrame(frame);
   const _rs = renderScan; renderScan = function(){ _rs.apply(this, arguments); renderTicker(); };
   // re-run when calm changes
-  $("tCalm").addEventListener("click", () => { tkKey = ""; renderTicker(); movePill(); });
+  document.addEventListener("motionchange", () => { tkKey = ""; renderTicker(); movePill(); });
   enter(document.querySelector(".view.on")?.dataset.v || "home");
 })();
 loop(); setInterval(tickNext, 1000);
