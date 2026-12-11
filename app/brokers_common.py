@@ -166,8 +166,10 @@ def parse_iso(s):
         s = s[:-2] + ":" + s[-2:]
     if "." in s:
         head, rest = s.split(".", 1)
-        frac = "".join(ch for ch in rest if ch.isdigit())
-        tz = rest[len(frac):]
+        n = 0
+        while n < len(rest) and rest[n].isdigit():   # only the digits right after the dot, not the time zone's
+            n += 1
+        frac, tz = rest[:n], rest[n:]
         s = f"{head}.{frac[:6].ljust(6, '0')}{tz}"
     d = datetime.fromisoformat(s)
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)

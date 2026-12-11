@@ -428,3 +428,14 @@ def test_check_now_only_looks_when_real_money_is_off(tmp_path, monkeypatch):
     e.settings["real_money_on"] = True
     e._check()
     assert seen["dry"] is False
+
+
+def test_times_with_long_fractions_keep_their_time_zone():
+    """Alpaca's clock sends New York time with nanoseconds and an offset. Losing the offset made the bot
+    think it was 5 hours earlier and skip the morning (Dec 10, 2026)."""
+    from brokers_common import parse_iso
+    from datetime import timezone
+    t = parse_iso("2026-12-11T09:02:28.933591234-05:00")
+    assert t.astimezone(timezone.utc).hour == 14 and t.microsecond == 933591
+    assert parse_iso("2026-12-03T15:00:00.123456789Z").utcoffset().total_seconds() == 0
+    assert parse_iso("2026-12-03T15:00:00.5+0000").microsecond == 500000
