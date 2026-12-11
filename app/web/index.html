@@ -417,6 +417,102 @@
   @keyframes bounce{0%,100%{transform:none}40%{transform:translateY(-8px) rotate(-8deg)}70%{transform:translateY(0) rotate(6deg)}}
   .confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:69;border-radius:2px;pointer-events:none;animation:fall var(--d) cubic-bezier(.3,.6,.5,1) forwards}
   @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.9}}
+
+  /* ---------- motion layer (Calm turns it all off; Balanced tones it down; Lively is everything) ---------- */
+  html:not(.calm) .view.enter > *,html:not(.calm) .view.enter .grid > .card,html:not(.calm) .view.enter .stats > .card{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  html:not(.calm) .view.enter .rowin{animation:rowin .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(200ms + var(--r,0) * 35ms)}
+  @keyframes rowin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+  html:not(.calm) .views .card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+  html:not(.calm) .views .card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(28,34,48,.06),0 10px 28px rgba(28,34,48,.09)}
+  .sidenav{position:relative}
+  .sidenav a{position:relative;z-index:1}
+  .navpill{position:absolute;z-index:0;border-radius:11px;background:var(--card);box-shadow:var(--shadow);pointer-events:none;opacity:0}
+  html:not(.calm) .navpill.ready{opacity:1;transition:transform .4s cubic-bezier(.3,1.2,.4,1),width .4s cubic-bezier(.3,1.2,.4,1),height .4s}
+  html:not(.calm) .sidenav.haspill a.on{background:transparent;box-shadow:none}
+  html:not(.calm) .sidenav a span[aria-hidden]{display:inline-block;transition:transform .3s cubic-bezier(.3,1.6,.4,1)}
+  html:not(.calm) .sidenav a:hover span[aria-hidden],html:not(.calm) .sidenav a.on span[aria-hidden]{transform:scale(1.18) rotate(-6deg)}
+  html:not(.calm) .chart .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.5s cubic-bezier(.4,.1,.2,1) forwards}
+  html:not(.calm) .chart .draw.spy{animation-delay:.25s}
+  html:not(.calm) .chart .fadein{animation:fadein 1s .7s both}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .chart .ch-ring{fill:none;stroke-width:2;opacity:0}
+  html:not(.calm) .chart .ch-ring{animation:ring 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(3.2);opacity:0}}
+  html:not(.calm) .hm-bar i{transition:left 1s cubic-bezier(.3,.8,.3,1)}
+  html:not(.calm) .meter i{transition:width 1.1s cubic-bezier(.3,.8,.3,1)}
+  html:not(.calm) .weather .wi{display:inline-block;animation:bob 5s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(8deg)}}
+  .hero{position:relative;overflow:hidden}
+  .beat{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:rgba(23,132,90,.07)}
+  .beat[hidden]{display:none}
+  .beat i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(23,132,90,.15),var(--green));transition:width 1s linear}
+  .beat.checking i{width:35%!important;transition:none;background:linear-gradient(90deg,transparent,var(--green),transparent)}
+  html:not(.calm) .beat.checking i{animation:sweepbar 1.1s ease-in-out infinite}
+  @keyframes sweepbar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+  html:not(.calm) .ask-chips > *{animation:popin .4s cubic-bezier(.2,1.4,.4,1) both}
+  html:not(.calm) .ask-chips > *:nth-child(2){animation-delay:.06s} html:not(.calm) .ask-chips > *:nth-child(3){animation-delay:.12s} html:not(.calm) .ask-chips > *:nth-child(4){animation-delay:.18s} html:not(.calm) .ask-chips > *:nth-child(n+5){animation-delay:.24s}
+  html:not(.calm) .btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+
+  /* ---------- live ticker (on every tab) ---------- */
+  .ticker{position:sticky;top:0;z-index:40;display:flex;align-items:stretch;height:42px;margin:-8px 0 16px;border-radius:13px;background:#141a26;color:#e9ecf2;box-shadow:0 6px 20px rgba(20,26,38,.18);overflow:hidden;font-size:13.5px}
+  .tk-state{flex:none;display:flex;align-items:center;gap:9px;padding:0 14px 0 13px;background:#1c2433;border:0;color:inherit;font:inherit;cursor:pointer;position:relative;z-index:2;box-shadow:12px 0 18px -6px #141a26}
+  .tk-state b{font-size:11.5px;letter-spacing:.12em}
+  .tk-state small{color:#9aa3b5;font-size:12.5px;white-space:nowrap}
+  .tk-lamp{width:9px;height:9px;border-radius:50%;background:#6b7383;position:relative;flex:none}
+  .ticker.live .tk-lamp{background:#2fd08a} .ticker.live .tk-state b{color:#2fd08a}
+  .ticker.scanning .tk-lamp{background:#f5b942} .ticker.scanning .tk-state b{color:#f5b942}
+  .ticker.paused .tk-state b{color:#9aa3b5}
+  html:not(.calm) .ticker.live .tk-lamp::after,html:not(.calm) .ticker.scanning .tk-lamp::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid currentColor;color:#2fd08a;animation:pulse 1.6s infinite}
+  html:not(.calm) .ticker.scanning .tk-lamp::after{color:#f5b942;animation-duration:.6s}
+  .tk-view{flex:1;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 50px),transparent);mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 50px),transparent)}
+  html.calm .tk-view{overflow-x:auto;scrollbar-width:none}
+  .tk-track{display:flex;align-items:center;height:100%;width:max-content;will-change:transform}
+  .tk-item{display:inline-flex;align-items:center;gap:7px;height:28px;margin:0 4px;padding:0 11px;border-radius:99px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap;transition:background .2s}
+  .tk-item:hover{background:rgba(255,255,255,.08)}
+  .tk-item b{font-weight:700;letter-spacing:.02em}
+  .tk-item .v{color:#9aa3b5}
+  .tk-item .p{font-variant-numeric:tabular-nums;color:#cfd5e0}
+  .tk-item .up{color:#2fd08a} .tk-item .dn{color:#ff7a66}
+  .tk-item .g{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font-size:10.5px;font-weight:800;background:#2a3344;color:#9aa3b5}
+  .tk-item.g-buy{background:rgba(47,208,138,.14)} .tk-item.g-buy .g{background:#2fd08a;color:#0d2a1d} .tk-item.g-buy .v{color:#7ff0bb}
+  .tk-item.g-own .g{background:#4f7dff;color:#fff} .tk-item.g-own .v{color:#aac0ff}
+  .tk-item.g-wait .g{background:#f5b942;color:#3a2600} .tk-item.g-wait .v{color:#f8d28a}
+  html:not(.calm) .tk-item.g-buy{animation:tkglow 1.8s ease-in-out infinite}
+  @keyframes tkglow{0%,100%{box-shadow:0 0 0 0 rgba(47,208,138,.5)}50%{box-shadow:0 0 0 5px rgba(47,208,138,0)}}
+  .tk-sep{width:4px;height:4px;border-radius:50%;background:#3a4356;flex:none;margin:0 6px}
+  .ticker.paused .tk-track{opacity:.6}
+  html:not(.calm) .ticker.scanning .tk-item{animation:tkscan 1.4s ease-in-out infinite;animation-delay:calc(var(--i) * 90ms)}
+  @keyframes tkscan{0%,100%{background:transparent}10%{background:rgba(245,185,66,.28);transform:scale(1.08)}22%{background:transparent;transform:none}}
+  html:not(.calm) .ticker.scanning .tk-view::after{content:"";position:absolute;top:0;bottom:0;width:120px;background:linear-gradient(90deg,transparent,rgba(245,185,66,.22),transparent);animation:tkbeam 1.3s linear infinite}
+  @keyframes tkbeam{from{left:-120px}to{left:100%}}
+  html:not(.calm) .ticker.fresh .tk-item{animation:tkflip .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * 30ms)}
+  @keyframes tkflip{0%{transform:rotateX(90deg);opacity:0}100%{transform:none;opacity:1}}
+  html:not(.calm) .ticker.fresh{animation:tkflash 1.2s ease-out}
+  @keyframes tkflash{0%{box-shadow:0 0 0 0 rgba(47,208,138,.6),0 6px 20px rgba(20,26,38,.18)}100%{box-shadow:0 0 0 10px rgba(47,208,138,0),0 6px 20px rgba(20,26,38,.18)}}
+  .tk-hot{flex:none;display:none;align-items:center;gap:7px;padding:0 14px;background:#17845a;color:#fff;font-weight:650;white-space:nowrap;border:0;font:inherit;font-weight:650;cursor:pointer;z-index:2}
+  .tk-hot.on{display:flex}
+  .tk-hot.halt{background:#3a3220;color:#f8d28a}
+  html:not(.calm) .tk-hot.on{animation:hotin .6s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes hotin{from{transform:translateX(100%)}to{transform:none}}
+  @media (max-width:640px){.tk-state small{display:none}.ticker{border-radius:10px}}
+
+  /* Balanced: motion that reports what's happening stays; looping glows, flickers and wiggles go */
+  html.balanced .view.enter > *,html.balanced .view.enter .grid > .card,html.balanced .view.enter .stats > .card{animation-duration:.35s;animation-delay:calc(var(--i,0) * 40ms)}
+  html.balanced .view.enter .rowin{animation:none}
+  html.balanced .sidenav a:hover span[aria-hidden],html.balanced .sidenav a.on span[aria-hidden]{transform:none}
+  html.balanced .weather .wi{animation:none}
+  html.balanced .chart .ch-ring{animation-duration:4.5s}
+  html.balanced .tk-item.g-buy,html.balanced .chip-live.g-buy{animation:none}
+  html.balanced .chips-live.reveal .chip-live.g-buy{animation:popin .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i) * 28ms)}
+  html.balanced .chips-live.idle .chip-live::after{animation:none;display:none}
+  html.balanced .ticker.scanning .tk-item{animation:none}
+  html.balanced .ticker.scanning .tk-view::after{animation-duration:2.6s;opacity:.7}
+  html.balanced .ticker.live .tk-lamp::after{animation-duration:2.6s}
+  html.balanced .ticker.scanning .tk-lamp::after{animation-duration:1.2s}
+  html.balanced .ticker.fresh .tk-item{animation:fadein .5s ease-out both;animation-delay:0s}
+  html.balanced .btn:hover{transform:none}
   @media (prefers-reduced-motion:reduce){
     .radar i,.chip-live,.chip-live::after,.feed li.new,.feed li.new .ic,.celebrate,.celebrate .big,.track .now,.flash-up,.flash-down,.dot.busy::after{animation:none!important;transition:none!important}
     .confetti{display:none}
@@ -448,6 +544,11 @@
     <button class="iconbtn" id="openSettings">⚙ Settings</button>
   </header>
 
+  <div class="ticker paused" id="ticker" role="region" aria-label="What the bot is watching">
+    <button class="tk-state" id="tkState" type="button" title="Open Bot & market"><span class="tk-lamp" aria-hidden="true"></span><b id="tkWord">PAUSED</b><small id="tkSub"></small></button>
+    <div class="tk-view" id="tkView"><div class="tk-track" id="tkTrack"></div></div>
+    <button class="tk-hot" id="tkHot" type="button"></button>
+  </div>
   <div id="moneyBanner"></div>
   <div id="realBar"></div>
   <div id="approvals"></div>
@@ -471,6 +572,7 @@
       <button class="btn ghost" id="checkBtn" title="Run a check right away">Check now</button>
       <button class="btn go" id="toggleBtn">Start</button>
     </div>
+    <div class="beat" id="beat" aria-hidden="true"><i></i></div>
     <div class="hero-note" id="heroNote"><span id="heroNoteText"></span><button class="emerg" id="emergencyBtn" hidden title="Cancel all orders, sell every stock and stop the bot">Emergency: sell everything and stop</button></div>
   </section>
 
@@ -757,8 +859,8 @@
   <p class="err-text" id="aiErr" style="min-height:0"></p>
 
   <h3 class="section-title" data-tip="s_display">Display</h3>
-  <div class="toggle-row"><div><b>Calm screen</b><small>No count-up numbers, pulsing dots or moving radar. Recommended: fast-moving numbers make it tempting to react to every small move.</small></div>
-    <button class="switchwrap" id="tCalm" role="switch" aria-checked="true"><span class="switch"></span></button></div>
+  <div class="toggle-row" style="align-items:flex-start"><div><b>Screen motion</b><small id="motionNote"></small></div>
+    <div class="seg" id="fMotion" role="radiogroup" aria-label="Screen motion"><button type="button" data-m="calm" role="radio">Calm</button><button type="button" data-m="balanced" role="radio">Balanced</button><button type="button" data-m="lively" role="radio">Lively</button></div></div>
   <div class="toggle-row"><div><b>Color-blind friendly colors</b><small>Blue for gains and orange for losses, instead of green and red. Gains and losses always show ▲ or ▼ too.</small></div>
     <button class="switchwrap" id="tCb" role="switch" aria-checked="false"><span class="switch"></span></button></div>
 
@@ -1074,10 +1176,11 @@ function renderChart(hist){
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Account value chart">
     ${ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#eeebe5"/>
       <text x="${L-8}" y="${y(v)+4}" font-size="11.5" fill="#8a8378" text-anchor="end">${money(v)}</text>`).join("")}
-    <path d="${line} L ${x(h.length-1)} ${H-B} L ${x(0)} ${H-B} Z" fill="${col}" fill-opacity=".08"/>
-    ${spyLine ? `<path d="${spyLine.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ")}" fill="none" stroke="#2f5fd0" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" opacity=".8"/>` : ""}
-    <path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="${x(h.length-1)}" cy="${y(now)}" r="4" fill="${col}"/>
+    <path class="ch-area" d="${line} L ${x(h.length-1)} ${H-B} L ${x(0)} ${H-B} Z" fill="${col}" fill-opacity=".08"/>
+    ${spyLine ? `<path class="ch-spy" d="${spyLine.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ")}" fill="none" stroke="#2f5fd0" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" opacity=".8"/>` : ""}
+    <path class="ch-line" d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle class="ch-ring" cx="${x(h.length-1)}" cy="${y(now)}" r="4" stroke="${col}"/>
+    <circle class="ch-now" cx="${x(h.length-1)}" cy="${y(now)}" r="4" fill="${col}"/>
     <text x="${L}" y="${H-6}" font-size="11.5" fill="#8a8378">${fmtD(h[0].t)}</text>
     <text x="${W-R}" y="${H-6}" font-size="11.5" fill="#8a8378" text-anchor="end">Today</text>
   </svg>
@@ -1254,12 +1357,26 @@ function renderStyles(){
 
 // ---------- action & animation ----------
 const prefGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
-let calm = matchMedia("(prefers-reduced-motion: reduce)").matches || prefGet("asb_motion") !== "on";   // calm by default
-document.documentElement.classList.toggle("calm", calm);
+// Screen motion: calm (nothing moves), balanced (default: motion that shows what the bot is doing), lively (everything, exaggerated)
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let motion = REDUCE ? "calm" : (["calm", "balanced", "lively"].includes(prefGet("asb_motion_level")) ? prefGet("asb_motion_level") : prefGet("asb_motion") === "off" ? "calm" : "balanced");
+let calm = motion === "calm", lively = motion === "lively";
+function applyMotion(){ calm = motion === "calm"; lively = motion === "lively";
+  ["calm", "balanced", "lively"].forEach(m => document.documentElement.classList.toggle(m, motion === m)); }
+applyMotion();
 document.documentElement.classList.toggle("cb", prefGet("asb_cb") === "on");
+const NUMFMT = {};
+function countFrom(el, a, b, fmt, dur){
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+    el.textContent = fmt(a + (b - a) * e); if (k < 1 && +el.dataset.v === b) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function animNum(id, v, fmt){
   const el = $(id), old = el.dataset.v === undefined ? null : +el.dataset.v;
   el.dataset.v = v;
+  NUMFMT[id] = fmt;
+  if (old === null && !calm && v) { countFrom(el, 0, v, fmt, 1100); return; }
   if (old === null || calm || Math.abs(v - old) < 0.005) { el.textContent = fmt(v); return; }
   el.classList.remove("flash-up", "flash-down"); void el.offsetWidth;
   el.classList.add(v > old ? "flash-up" : "flash-down");
@@ -1770,7 +1887,7 @@ const TIPS = {
   s_watch:   {t:"Watchlist", x:"The stocks the bot considers. Add one with Check: it refuses penny stocks and rarely traded companies.", h:"watchlist"},
   s_extra:   {t:"Extra safety", x:"Skip stocks near their earnings reports, and optionally move the safety stop up to your buy price once a stock is doing well.", h:"extra-safety"},
   s_quit:    {t:"Shut down", x:"The bot keeps running after you close this page. This turns it off completely. Your stops stay in place at your broker.", h:"computer"},
-  s_display: {t:"Display", x:"How the dashboard looks on this computer: calm screen (no moving numbers) and color-blind friendly colors.", h:"display"},
+  s_display: {t:"Display", x:"How the dashboard looks on this computer: how much the screen moves (Calm, Balanced or Lively) and color-blind friendly colors.", h:"display"},
   ask:       {t:"Ask Claude", x:"Ask anything about your bot: why it bought or sold, why it's waiting, how you're doing. Claude reads only your bot's own records and can't change anything. The ✦ Explain buttons ask about one trade, stock or the market weather.", h:"ask-claude"},
   ai:        {t:"AI reviewer", x:"Every buy the bot's rules pick is shown to Claude with the stock's news and earnings date. Green = OK to buy; red = it found a reason not to. In Advice only mode the rules still decide; in Can stop buys mode a red answer skips that buy.", h:"ai-reviewer"},
   s_ai:      {t:"AI reviewer", x:"Uses your own Anthropic API key. Start with Advice only for a few weeks: the dashboard shows what it would have stopped, so you can judge if it helps before letting it stop buys. If it can't be reached, the bot's normal rules decide.", h:"ai-reviewer"},
@@ -2083,8 +2200,14 @@ function renderPhoneAI(){
     <div><b>${esc(x.symbol)}</b> <small>${new Date(x.time).toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}${x.watch_only ? " · watch only" : ""}</small><br>${esc(x.verdict === "block" ? x.reason : (x.explain || x.reason))}</div></li>`).join("");
 }
 function setPref(k, on){ try { localStorage.setItem(k, on ? "on" : "off"); } catch {} }
-function syncDisplay(){ $("tCalm").setAttribute("aria-checked", calm); $("tCb").setAttribute("aria-checked", document.documentElement.classList.contains("cb")); }
-$("tCalm").onclick = () => { calm = !calm; setPref("asb_motion", !calm); document.documentElement.classList.toggle("calm", calm); syncDisplay(); };
+const MOTION_NOTES = {
+  calm: "Nothing moves: numbers change in place and the ticker stands still. Good if motion distracts you or tempts you to react to every small move.",
+  balanced: "Recommended. The ticker drifts slowly and speeds up only while the bot checks the market; cards and charts ease in once. Numbers don't keep rolling.",
+  lively: "Everything moves: a fast ticker, numbers that count up on every tab, flickering scans and glowing picks."};
+function syncDisplay(){
+  document.querySelectorAll("#fMotion [data-m]").forEach(b => { const on = b.dataset.m === motion; b.classList.toggle("sel", on); b.setAttribute("aria-checked", on); });
+  $("motionNote").textContent = MOTION_NOTES[motion] + (REDUCE ? " Your computer is set to reduce motion, so the app starts on Calm." : ""); $("tCb").setAttribute("aria-checked", document.documentElement.classList.contains("cb")); }
+document.querySelectorAll("#fMotion [data-m]").forEach(b => b.onclick = () => { motion = b.dataset.m; try { localStorage.setItem("asb_motion_level", motion); } catch {} applyMotion(); syncDisplay(); document.dispatchEvent(new Event("motionchange")); });
 $("tCb").onclick = () => { const on = !document.documentElement.classList.contains("cb"); setPref("asb_cb", on); document.documentElement.classList.toggle("cb", on); syncDisplay(); if (S) render(); };
 syncDisplay();
 $("tPhone").onclick = () => post("/api/phone/setup", {on: !(S.phone && S.phone.on)}).catch(e => alert(e.message));
@@ -2252,6 +2375,135 @@ function bindConnect(){
 }
 
 async function loop(){ await refresh(); setTimeout(loop, S && S.checking ? 1000 : 5000); }
+
+// ---------- motion layer & live ticker ----------
+(() => {
+  const RM = () => calm;
+  // tab entrance: cards rise in one after another, numbers count up, bars slide, chart draws
+  let drawChart = true;
+  function enter(v){
+    const view = document.querySelector(`.view[data-v="${v}"]`); if (!view) return;
+    movePill();
+    if (RM()) return;
+    let i = 0;
+    view.querySelectorAll(":scope > *, :scope .grid > .card, :scope .stats > .card").forEach(el => el.style.setProperty("--i", i++));
+    view.querySelectorAll("tr, .feed li, .pos, .hm-row").forEach((r, n) => { r.classList.add("rowin"); r.style.setProperty("--r", Math.min(n, 18)); });
+    view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+    clearTimeout(view._t); view._t = setTimeout(() => { view.classList.remove("enter"); view.querySelectorAll(".rowin").forEach(r => r.classList.remove("rowin")); }, 1800);
+    if (lively) view.querySelectorAll(".value.num[id]").forEach(el => { const f = NUMFMT[el.id], v2 = +el.dataset.v; if (f && v2) countFrom(el, 0, v2, f, 1000); });
+    view.querySelectorAll(".hm-bar i, .track .now, .meter i").forEach(el => {
+      const prop = el.closest(".meter") ? "width" : "left", target = el.style[prop]; if (!target) return;
+      el.style.transition = "none"; el.style[prop] = "0%"; void el.offsetWidth; el.style.transition = "";
+      requestAnimationFrame(() => el.style[prop] = target);
+    });
+    if (v === "home" && lively) { drawChart = true; applyChart(); }
+  }
+  function applyChart(){
+    if (!drawChart || RM()) return;
+    const svg = document.querySelector("#chart svg"); if (!svg) return;
+    drawChart = false;
+    svg.querySelectorAll(".ch-line").forEach(p => { p.style.setProperty("--len", Math.ceil(p.getTotalLength())); p.classList.add("draw"); });
+    svg.querySelectorAll(".ch-area, .ch-now, .ch-spy").forEach(p => p.classList.add("fadein"));
+  }
+  const _rc = renderChart; renderChart = function(h){ _rc.apply(this, arguments); applyChart(); };
+  // sliding highlight behind the active section
+  const nav = $("sidenav"), pill = document.createElement("div"); pill.className = "navpill"; nav.prepend(pill); nav.classList.add("haspill");
+  function movePill(){
+    const a = nav.querySelector("a.on"); if (!a) { pill.style.opacity = 0; return; }
+    pill.style.width = a.offsetWidth + "px"; pill.style.height = a.offsetHeight + "px";
+    pill.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
+    if (!pill.classList.contains("ready")) requestAnimationFrame(() => pill.classList.add("ready"));
+  }
+  addEventListener("resize", movePill);
+  const _sv = showView; showView = function(v, focus){ _sv(v, focus); enter(document.querySelector(".view.on")?.dataset.v || "home"); };
+
+  // heartbeat line along the bottom of the status card: fills up until the next check
+  const _tn = tickNext; tickNext = function(){ _tn();
+    const beat = $("beat"); if (!S || !S.connected) { beat.hidden = true; return; }
+    beat.hidden = !(S.running || S.checking); beat.classList.toggle("checking", !!S.checking);
+    if (S.running && !S.checking && S.next_check) {
+      const left = Math.max(0, (new Date(S.next_check) - Date.now()) / 1000), total = (S.settings.check_every_min || 30) * 60;
+      beat.firstElementChild.style.width = Math.max(0, Math.min(100, (1 - left / total) * 100)) + "%";
+    }
+    tickerStatus();
+  };
+
+  // ---------- live ticker ----------
+  const tk = $("ticker"), track = $("tkTrack"), view = $("tkView");
+  let tkKey = "", lastScanTime = null, x = 0, v = 0, target = 40, hover = false, half = 0, last = performance.now();
+  $("tkState").onclick = () => showView("bot", true);
+  $("tkHot").onclick = () => { const s = $("tkHot").dataset.sym; s ? openStock(s) : showView("bot", true); };
+  view.addEventListener("mouseenter", () => hover = true); view.addEventListener("mouseleave", () => hover = false);
+  function itemHTML(sym, r, pos, i){
+    const g = r ? r.group : (pos ? "own" : "");
+    const glyph = ({buy: "✓", own: "●", wait: "◷", skip: "–"})[g] || "·";
+    let price = "";
+    if (pos && pos.price) { const pct = pos.avg_entry ? (pos.price / pos.avg_entry - 1) * 100 : null;
+      price = `<span class="p">${money(pos.price, 2)}</span>` + (pct === null ? "" : `<span class="${pct >= 0 ? "up" : "dn"}">${pct >= 0 ? "▲" : "▼"}${Math.abs(pct).toFixed(1)}%</span>`); }
+    const halted = S.last_scan && S.last_scan.halt && !S.last_scan.rows.length;
+    const label = r ? r.label : pos ? "You own it" : halted ? "Waiting to buy" : (S.running ? "Up next" : "On the watch list");
+    return `<button class="tk-item ${g ? "g-" + g : ""}" style="--i:${i % 40}" data-sym="${esc(sym)}" title="${esc(sym + ": " + label)}"><span class="g" aria-hidden="true">${glyph}</span><b>${esc(sym)}</b>${price}<span class="v">${esc(label)}</span></button>`;
+  }
+  function tickerStatus(){
+    if (!S) return;
+    const ls = S.last_scan, list = S.scan_list || [], open = S.clock && S.clock.is_open;
+    const mode = !S.connected ? "paused" : S.checking ? "scanning" : S.running ? "live" : "paused";
+    tk.classList.toggle("live", mode === "live"); tk.classList.toggle("scanning", mode === "scanning"); tk.classList.toggle("paused", mode === "paused");
+    $("tkWord").textContent = mode === "scanning" ? "SCANNING" : mode === "live" ? "LIVE" : "PAUSED";
+    let sub = "";
+    if (mode === "scanning") { const st = STEPS.find(z => z[0] === S.check_step); sub = st ? st[1] + "…" : "Looking at the market…"; }
+    else if (mode === "live") {
+      const left = S.next_check ? Math.max(0, (new Date(S.next_check) - Date.now()) / 1000) : null;
+      sub = `Watching ${list.length}` + (left === null ? "" : left > 3600 ? ` · next look ${until(S.next_check)}` : ` · next look ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`) + (open ? "" : " · market closed");
+    } else sub = S.connected ? "Press Start to set it to work" : "Not connected";
+    $("tkSub").textContent = sub;
+    target = lively ? (mode === "scanning" ? 170 : mode === "live" ? 46 : 14) : (mode === "scanning" ? 70 : mode === "live" ? 24 : 7);
+  }
+  function renderTicker(){
+    if (!S) return;
+    const ls = S.last_scan, list = S.scan_list || [], ps = S.positions || [];
+    const rows = ls ? Object.fromEntries(ls.rows.map(r => [r.symbol, r])) : {};
+    const pos = Object.fromEntries(ps.map(p => [p.symbol, p]));
+    const syms = [...new Set([...ps.map(p => p.symbol), ...list])];
+    const order = syms.sort((a, b) => GORDER.indexOf((rows[a] || {group: pos[a] ? "own" : "skip"}).group) - GORDER.indexOf((rows[b] || {group: pos[b] ? "own" : "skip"}).group));
+    const key = (ls ? ls.time : "") + "|" + order.join(",") + "|" + ps.map(p => p.symbol + p.price).join(",") + "|" + S.running;
+    tickerStatus();
+    const buys = ls ? ls.rows.filter(r => r.group === "buy").sort((a, b) => (ls.placed || []).includes(b.symbol) - (ls.placed || []).includes(a.symbol)) : [];
+    const hot = $("tkHot");
+    const halt = ls && ls.halt && !ls.rows.length && ls.headline;
+    hot.classList.toggle("halt", !buys.length && !!halt);
+    if ((buys.length || halt) && !S.checking) { const b = buys[0]; hot.dataset.sym = b ? b.symbol : "";
+      const txt = b ? `✓ ${b.label}: ${b.symbol}` + (buys.length > 1 ? ` +${buys.length - 1}` : "") : `⏸ ${ls.headline}`;
+      hot.title = b ? "" : (ls.detail || "");
+      if (hot.textContent !== txt) { hot.textContent = txt; hot.classList.remove("on"); void hot.offsetWidth; } hot.classList.add("on"); }
+    else hot.classList.remove("on");
+    if (key === tkKey) return;
+    tkKey = key;
+    if (!order.length) { track.innerHTML = `<span class="tk-item"><span class="v">Your watch list is empty. Add stocks in Bot &amp; market.</span></span>`; half = 0; return; }
+    const one = order.map((sym, i) => itemHTML(sym, rows[sym], pos[sym], i)).join('<span class="tk-sep"></span>') + '<span class="tk-sep"></span>';
+    track.innerHTML = calm ? one : one + one;
+    half = calm ? 0 : track.scrollWidth / 2;
+    if (half) x = -((-x) % half);
+    const fresh = ls && lastScanTime !== null && ls.time !== lastScanTime;
+    lastScanTime = ls ? ls.time : lastScanTime === null ? "" : lastScanTime;
+    if (fresh && !calm) { tk.classList.remove("fresh"); void tk.offsetWidth; tk.classList.add("fresh"); setTimeout(() => tk.classList.remove("fresh"), 2400); }
+  }
+  function frame(t){
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if (!calm && half) {
+      const goal = hover ? 0 : target;
+      v += (goal - v) * Math.min(1, dt * (lively ? 2.2 : 0.9));     // ease toward the target speed: the machine "revs" up and settles
+      x -= v * dt; if (-x >= half) x += half;
+      track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    } else if (calm) track.style.transform = "";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const _rs = renderScan; renderScan = function(){ _rs.apply(this, arguments); renderTicker(); };
+  // re-run when calm changes
+  document.addEventListener("motionchange", () => { tkKey = ""; renderTicker(); movePill(); });
+  enter(document.querySelector(".view.on")?.dataset.v || "home");
+})();
 loop(); setInterval(tickNext, 1000);
 </script>
 </body>
